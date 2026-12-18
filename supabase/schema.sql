@@ -12,7 +12,9 @@
 -- Limitations (be honest with players): a determined person could still script the browser.
 -- This is a friendly internal competition, not an anti-cheat system.
 
-create extension if not exists pgcrypto;
+-- Supabase keeps pgcrypto (gen_random_bytes, digest) in the "extensions" schema, so the functions
+-- below search both "public" and "extensions".
+create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.runs (
   run_id            uuid primary key default gen_random_uuid(),
@@ -50,7 +52,7 @@ $$;
 
 create or replace function public.start_run(p_display_name text)
 returns table (run_id uuid, run_token text)
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_name text := btrim(regexp_replace(coalesce(p_display_name, ''), '[<>]', '', 'g'));
   v_token text := encode(gen_random_bytes(24), 'hex');
@@ -66,7 +68,7 @@ end; $$;
 
 create or replace function public.submit_run(p_run_id uuid, p_token text, p_levels_no_hint int, p_presents int, p_hints int, p_client_seconds int)
 returns table (score int, seconds int, rank_position bigint)
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   r runs%rowtype;
   v_wall int; v_secs int; v_score int;
@@ -90,7 +92,7 @@ end; $$;
 
 create or replace function public.get_leaderboard(p_category text default 'champion', p_limit int default 50)
 returns table (run_id uuid, display_name text, score int, seconds int, hints int, presents int, finished_at timestamptz)
-language sql security definer set search_path = public stable as $$
+language sql security definer set search_path = public, extensions stable as $$
   select r.run_id, r.display_name, r.score, r.seconds, r.hints, r.presents, r.finished_at
   from runs r where r.status = 'completed'
   order by
@@ -108,7 +110,7 @@ $$;
 
 -- Players can remove their own entry with the run token (privacy control).
 create or replace function public.delete_my_entry(p_run_id uuid, p_token text)
-returns boolean language plpgsql security definer set search_path = public as $$
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
 begin
   update runs set status = 'removed', display_name = 'removed'
   where run_id = p_run_id and run_token_hash = encode(digest(coalesce(p_token, ''), 'sha256'), 'hex');

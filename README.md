@@ -20,13 +20,14 @@ It is fully playable, with ten levels across two fictionalised offices, 24 inter
 
 ## Share it with the team (GitHub + Supabase)
 
-1. **Leaderboard (Supabase, about 5 minutes).** Create a free project, open *SQL editor*, paste and run `supabase/schema.sql`. Then copy two values from *Project Settings › API*: the **Project URL** and the **anon public** key.
-2. **GitHub repository.** Keep it **private** (it contains colleague names and roles). In *Settings › Secrets and variables › Actions › Secrets*, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with those two values.
+1. **Leaderboard (Supabase, about 5 minutes).** Create a free project, open *SQL editor*, paste and run `supabase/schema.sql`. Then copy two values: the **Project URL** (Project home page, or *Connect*) and the **publishable key** (*Project Settings › API Keys*, starts with `sb_publishable_`). Never use a secret or service-role key. Supabase is retiring the older "anon" keys in early 2027; the game accepts either.
+2. **GitHub repository.** Keep it **private** (it contains colleague names and roles). In *Settings › Secrets and variables › Actions › Secrets*, add `VITE_SUPABASE_URL` (the Project URL) and `VITE_SUPABASE_ANON_KEY` (the publishable key).
 3. **Build.** Every push to `main` runs `.github/workflows/build.yml`: unit tests, then a build. No Node is needed on your laptop.
 4. **Share.** Pick one:
    - **One file (simplest):** open the latest run under *Actions*, download the `bemea-christmas-quest` artifact and share `bemea-christmas-quest.html` in Teams or OneDrive. Colleagues double-click it; scores go to the shared leaderboard.
    - **Web link:** set the repository variable `DEPLOY_PAGES` to `true` and choose *Settings › Pages › Source: GitHub Actions*. Anyone with the link can open a GitHub Pages site, even from a private repository, so treat the link as internal. For company sign-in, host `dist/` on Azure Static Web Apps restricted to the BEMEA Entra ID tenant instead (section 7).
 5. **Party night:** put `…?board` on the big screen.
+6. **Keep it awake:** free Supabase projects pause after about a week without activity. Open the dashboard or play one round the day before the party.
 
 ---
 

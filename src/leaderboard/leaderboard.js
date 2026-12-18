@@ -18,7 +18,9 @@ export const CATEGORIES = [
 async function rpc(name, body) {
   const res = await fetch(`${URL}/rest/v1/rpc/${name}`, {
     method: 'POST',
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+    // Legacy "anon" keys are JWTs (start with eyJ) and also go in Authorization; the newer
+    // "publishable" keys (sb_publishable_...) belong only in the apikey header.
+    headers: { apikey: KEY, ...(KEY.startsWith('eyJ') ? { Authorization: `Bearer ${KEY}` } : {}), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${name} failed: ${res.status} ${await res.text()}`);

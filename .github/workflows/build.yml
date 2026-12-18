@@ -5,7 +5,8 @@
 #   DEPLOY_PAGES is set to "true" (Settings > Secrets and variables > Actions > Variables).
 #   Note: a GitHub Pages site is reachable by anyone who has the link, even from a private repo.
 # The shared leaderboard is switched on by two repository secrets:
-#   VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (the anon public key, never the service-role key).
+#   VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (the publishable key, sb_publishable_..., or a
+#   legacy anon key; never a secret or service-role key).
 name: Build BEMEA Christmas Quest
 
 on:
