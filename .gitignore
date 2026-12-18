@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-single
+.env
+shots
+.claude/
+__pycache__/
+*.pyc

@@ -1,0 +1,24 @@
+{
+  "name": "bemea-christmas-quest",
+  "version": "1.1.0",
+  "description": "BEMEA Christmas Quest: The Oxford Tower Mystery",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview",
+    "test": "node tests/logic.test.mjs"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "private": true
+}

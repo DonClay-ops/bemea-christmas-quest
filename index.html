@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>BEMEA Christmas Quest: The Oxford Tower Mystery</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>" />
+</head>
+<body>
+  <canvas id="scene" tabindex="0" aria-label="3D game view"></canvas>
+
+  <!-- Loading -->
+  <div id="loading" class="screen">
+    <div class="load-box"><img class="brand-logo load-logo" data-logo="dark" alt="Business Experts MEA" /><div class="title-sm">CHRISTMAS QUEST</div><div class="bar"><div id="load-bar"></div></div><div id="load-text">Preparing Oxford Tower…</div></div>
+  </div>
+
+  <!-- Main menu -->
+  <div id="menu" class="screen hidden" role="dialog" aria-label="Main menu">
+    <div class="menu-inner">
+      <img class="brand-logo menu-logo" data-logo="dark" alt="Business Experts MEA" />
+      <div class="logo-line">PRESENTS</div>
+      <h1 class="game-title"><span class="brand-word">BEMEA</span> CHRISTMAS QUEST</h1>
+      <div class="brand-arcs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="subtitle">The Oxford Tower Mystery</div>
+      <div class="tagline">Two Offices. Ten Challenges. One Legendary Christmas Treasure.</div>
+      <nav class="menu-buttons">
+        <button type="button" data-act="start" class="btn primary">Start Adventure</button>
+        <button type="button" data-act="continue" class="btn" id="btn-continue">Continue Game</button>
+        <button type="button" data-act="how" class="btn">How to Play</button>
+        <button type="button" data-act="leaderboard" class="btn">Leaderboard</button>
+        <button type="button" data-act="settings" class="btn">Settings</button>
+        <button type="button" data-act="credits" class="btn">Credits</button>
+      </nav>
+      <div class="menu-foot">Private internal experience for the BEMEA team · Fictional story, fictional data</div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-level" class="panel">
+      <div class="lvl-num" id="hud-lvl-num">LEVEL 1</div>
+      <div class="lvl-title" id="hud-lvl-title"></div>
+      <ul id="hud-steps"></ul>
+    </div>
+    <div id="hud-right" class="panel">
+      <div id="hud-keys" aria-label="Keys collected"></div>
+      <div class="hud-stats"><span id="hud-time">00:00</span> · <span id="hud-score">0</span> pts · 🎁 <span id="hud-presents">0</span>/10</div>
+      <div class="hud-buttons">
+        <button type="button" class="chip" data-act="hint">H · Hint</button>
+        <button type="button" class="chip" data-act="map">M · Map</button>
+        <button type="button" class="chip" data-act="inventory">I · Items</button>
+        <button type="button" class="chip" data-act="pause">Esc · Pause</button>
+      </div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="prompt" class="hidden"></div>
+    <div id="location" class="panel small"></div>
+    <div id="toasts" aria-live="polite"></div>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dialogue" class="hidden" aria-live="polite">
+    <div class="dlg-name"><span id="dlg-name"></span><span id="dlg-role"></span></div>
+    <div id="dlg-text"></div>
+    <div class="dlg-next">E / Space / Click ▸</div>
+  </div>
+
+  <!-- Generic modal (puzzles, map, inventory, hints, settings, etc.) -->
+  <div id="modal" class="screen hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head"><div><div id="modal-kicker"></div><h2 id="modal-title"></h2></div><button type="button" id="modal-close" class="btn small" aria-label="Close">✕</button></div>
+      <div id="modal-body"></div>
+      <div id="modal-msg" aria-live="assertive"></div>
+    </div>
+  </div>
+
+  <!-- Click-to-resume -->
+  <div id="resume" class="screen hidden"><button type="button" class="btn primary" id="btn-resume">Click to continue playing</button><div class="hint-sm">Mouse look uses pointer lock. If it is unavailable, drag with the mouse or use the arrow keys.</div></div>
+
+  <!-- Cinematic bars + captions -->
+  <div id="cine" class="hidden"><div class="bar-top"></div><div class="bar-bot"></div><div id="cine-caption"></div><button type="button" id="cine-skip" class="btn small">Skip ▸▸</button></div>
+  <div id="flash"></div>
+
+  <!-- Final celebration overlay -->
+  <div id="finale" class="hidden"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

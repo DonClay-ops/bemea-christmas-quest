@@ -1,0 +1,10 @@
+PASS perfect run: 10 levels, no hints, 10 presents, 12 minutes
+PASS completion bonus decays linearly between 15:00 and 45:00
+PASS hint penalty applies and removes no-hint bonus for that level
+PASS score is never negative
+PASS inputs are clamped (cannot claim more presents/levels than exist)
+PASS no completion bonus unless all 10 levels are completed
+PASS tie-break order: score, then fewer hints, then faster time, then earlier submission
+PASS formatTime
+
+8 unit tests passed

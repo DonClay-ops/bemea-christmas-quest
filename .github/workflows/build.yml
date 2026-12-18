@@ -1,0 +1,63 @@
+# Builds the game on every push to main (no Node needed on your laptop).
+# - Always: runs the unit tests and builds a one-file version (bemea-christmas-quest.html)
+#   that you can download from the run's "Artifacts" and share in Teams or OneDrive.
+# - Optional: publishes the site with GitHub Pages when the repository variable
+#   DEPLOY_PAGES is set to "true" (Settings > Secrets and variables > Actions > Variables).
+#   Note: a GitHub Pages site is reachable by anyone who has the link, even from a private repo.
+# The shared leaderboard is switched on by two repository secrets:
+#   VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (the anon public key, never the service-role key).
+name: Build BEMEA Christmas Quest
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build the hosted site
+        run: npm run build
+      - name: Build the one-file version
+        run: |
+          npm run build:single
+          cp dist-single/index.html bemea-christmas-quest.html
+      - name: Upload the one-file game
+        uses: actions/upload-artifact@v4
+        with:
+          name: bemea-christmas-quest
+          path: bemea-christmas-quest.html
+          retention-days: 30
+      - name: Upload the site for GitHub Pages
+        if: vars.DEPLOY_PAGES == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy-pages:
+    if: vars.DEPLOY_PAGES == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
