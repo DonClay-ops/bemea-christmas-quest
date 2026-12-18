@@ -59,19 +59,26 @@ function demoRows() {
 export async function submitRun(run) {
   const seconds = Math.floor(run.finalSeconds ?? run.elapsedMs / 1000);
   const payload = { levelsCompleted: 10, levelsWithoutHints: run.levelsNoHint, presents: run.presents.length, hints: run.hintsUsed, seconds, completed: true };
+  let error = null;
   if (backendConfigured && run.runId) {
     try {
       const r = await rpc('submit_run', { p_run_id: run.runId, p_token: run.runToken, p_levels_no_hint: payload.levelsWithoutHints, p_presents: payload.presents, p_hints: payload.hints, p_client_seconds: seconds });
       const row = Array.isArray(r) ? r[0] : r;
       return { demo: false, score: row.score, seconds: row.seconds, rank: row.rank_position };
-    } catch (e) { console.warn('Leaderboard submit failed, saving to local demo board.', e); }
-  }
+    } catch (e) {
+      console.warn('Leaderboard submit failed, saving to local demo board.', e);
+      const m = String(e?.message || e);
+      error = /implausibly fast/i.test(m) ? 'the server only accepts runs of 8 minutes or longer'
+        : /token|not found|already/i.test(m) ? 'this run was continued on another computer or already submitted'
+        : 'the shared leaderboard could not be reached';
+    }
+  } else if (backendConfigured) error = 'this run was started offline';
   const score = computeScore(payload).total;
   const rows = demoRows().filter((x) => x.id !== run.startedAt + run.name);
   const entry = { id: run.startedAt + run.name, name: run.name, seconds, hints: payload.hints, presents: payload.presents, score, submittedAt: Date.now(), demo: true };
   rows.push(entry); localStorage.setItem(DEMO_KEY, JSON.stringify(rows));
   const rank = sortFor('champion', rows).findIndex((x) => x.id === entry.id) + 1;
-  return { demo: true, score, seconds, rank, id: entry.id };
+  return { demo: true, score, seconds, rank, id: entry.id, error };
 }
 
 export async function fetchBoard(category = 'champion') {

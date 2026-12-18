@@ -500,12 +500,12 @@ async function finale() {
       <div>Player <b>${escapeHtml(r.name)}</b></div><div>Completion time <b>${formatTime(r.finalSeconds)}</b></div>
       <div>Total score <b>${sc.total.toLocaleString('en-US')}</b></div><div>Hints used <b>${r.hintsUsed}</b></div>
       <div>Hidden presents <b>${r.presents.length}/10</b></div><div>Final ranking <b>#${res.rank ?? '–'}${res.demo ? ' (demo)' : ''}</b></div>` }),
-    res.demo ? h('div', { class: 'demo-banner' }, 'Ranking shown from the local demonstration leaderboard on this device. It is not shared.') : null,
+    res.demo ? h('div', { class: 'demo-banner' }, res.error ? `Your score could not be added to the shared leaderboard: ${res.error}. The ranking shown is from this device only.` : 'Ranking shown from the local demonstration leaderboard on this device. It is not shared.') : null,
     h('div', { class: 'actions', style: 'justify-content:center' },
       btn('📸 Screenshot', () => screenshot(sc.total)),
       btn('📋 Copy share message', () => share(sc.total)),
       btn('🏆 Leaderboard', () => leaderboard(res.id)),
-      btn('↻ Replay', () => { hide('#finale'); game.fireworks = false; startGame(r.name); }, 'primary'),
+      btn('↻ Replay', () => { hide('#finale'); game.fireworks = false; askName(); }, 'primary'),
       btn('⌂ Main menu', () => { hide('#finale'); game.fireworks = false; game.loadOffice('903'); showMenu(); }),
       res.demo ? null : btn('Remove my entry', async () => { if (await LB.deleteMyEntry(r, res.id)) toast('Your leaderboard entry was removed.'); }),
     ),
