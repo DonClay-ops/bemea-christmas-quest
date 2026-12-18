@@ -3,9 +3,9 @@
 // to a LOCAL DEMONSTRATION board stored in this browser only (clearly labelled, not shared).
 import { computeScore, compareEntries } from '../core/scoring.js';
 
-const URL = import.meta.env?.VITE_SUPABASE_URL || '';
+const SB_URL = import.meta.env?.VITE_SUPABASE_URL || '';
 const KEY = import.meta.env?.VITE_SUPABASE_ANON_KEY || '';
-export const backendConfigured = !!(URL && KEY);
+export const backendConfigured = !!(SB_URL && KEY);
 const DEMO_KEY = 'bemea-xmas-demo-leaderboard-v1';
 
 export const CATEGORIES = [
@@ -16,7 +16,7 @@ export const CATEGORIES = [
 ];
 
 async function rpc(name, body) {
-  const res = await fetch(`${URL}/rest/v1/rpc/${name}`, {
+  const res = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, {
     method: 'POST',
     // Legacy "anon" keys are JWTs (start with eyJ) and also go in Authorization; the newer
     // "publishable" keys (sb_publishable_...) belong only in the apikey header.
@@ -99,7 +99,7 @@ export async function saveProgress(run, { keepalive = false } = {}) {
   if (!backendConfigured || !run?.runId || !run.runToken || run.completed) return false;
   const { runToken, pinHash, ...state } = run;
   try {
-    const res = await fetch(`${URL}/rest/v1/rpc/save_progress`, {
+    const res = await fetch(`${SB_URL}/rest/v1/rpc/save_progress`, {
       method: 'POST', keepalive,
       headers: { apikey: KEY, ...(KEY.startsWith('eyJ') ? { Authorization: `Bearer ${KEY}` } : {}), 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_run_id: run.runId, p_token: runToken, p_state: state }),
