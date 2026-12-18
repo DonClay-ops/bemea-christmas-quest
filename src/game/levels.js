@@ -8,6 +8,7 @@ import { EMPLOYEES } from '../config/employees.js';
 import { KEY_DEFS } from '../world/effects.js';
 import { SCREENS } from '../world/textures.js';
 import * as P from './puzzles.js';
+import { stageGame } from './stagegames.js';
 
 const has = (f) => store.has(f);
 const cnt = (p) => store.count(p);
@@ -327,7 +328,7 @@ export function registerLevelInteractions(game) {
     fafroune: async () => {
       if (!isL(6) || has('L6:won')) return false;
       await game.talk([L('fafroune', 'Santa’s opportunity has been sitting in Qualify since November. Let’s walk it through every stage, properly.')]);
-      if (await game.puzzle(() => P.pipelinePuzzle((id) => store.hasItem(id)))) { store.set('L6:won'); await l6Celebrate(); }
+      if (await game.puzzle(() => P.pipelinePuzzle((id) => store.hasItem(id))) && await stageGame(game, 6)) { store.set('L6:won'); await l6Celebrate(); }
       return true;
     },
     // ===== LEVEL 8
@@ -363,7 +364,7 @@ export function registerLevelInteractions(game) {
       if (!isL(8) || has('L8:dash')) return false;
       if (!has('L8:orders') || !has('L8:stock')) { await game.talk([L('jawad', 'Once Akhil has matched the orders and Zakir has fixed the stock, I can post everything and refresh the dashboard.')]); return true; }
       await game.talk([L('jawad', 'Orders matched, stock reconciled. Posting… and refreshing!')]);
-      store.set('L8:dash'); await l8Finish(); return true;
+      await stageGame(game, 8); store.set('L8:dash'); await l8Finish(); return true;
     },
     // ===== LEVEL 9
     claire: async () => {
@@ -433,7 +434,7 @@ export function registerLevelInteractions(game) {
         }
         const ok2 = await game.puzzle(() => P.sequencePuzzle({ kicker: 'Ticket XMAS-001', title: 'Restart the Christmas lights', lead: 'Press the switches in the order from the poster.', cols: 4,
           items: [{ id: 'gold', label: 'GOLD', icon: '🟡', color: '#ffd36b' }, { id: 'blue', label: 'BLUE', icon: '🔵', color: '#3aa0ff' }, { id: 'red', label: 'RED', icon: '🔴', color: '#ff3b3b' }, { id: 'green', label: 'GREEN', icon: '🟢', color: '#34d399' }], order: ['red', 'green', 'gold'] }));
-        if (ok2) { store.set('L1:ticket'); await l1Finish(); }
+        if (ok2 && await stageGame(game, 1)) { store.set('L1:ticket'); await l1Finish(); }
       } });
 
     // ---------- LEVEL 2 objects
@@ -459,7 +460,7 @@ export function registerLevelInteractions(game) {
       onUse: async () => {
         if (!has('L2:reconciled')) return game.talk([NOVA('Vault message: “Access denied. Budget not reconciled.” Help Sohail first.')]);
         const ok = await game.puzzle(() => P.keypadPuzzle({ kicker: 'Level 2 · Finance vault', title: 'Enter the vault combination', lead: 'Four digits. Altaf said he always uses the go-live date (DDMM).', code: '2412' }));
-        if (ok) { store.set('L2:vault'); await l2Finish(); }
+        if (ok && await stageGame(game, 2)) { store.set('L2:vault'); await l2Finish(); }
       } });
 
     // ---------- LEVEL 3
@@ -467,7 +468,7 @@ export function registerLevelInteractions(game) {
       label: () => (isL(3) ? 'Use the warehouse simulation' : null),
       onUse: async () => {
         if (!has('L3:scanner')) return game.talk([NOVA('The labels are unreadable without a WMS scanner. Zeshan and Daniel can help.')]);
-        if (await game.puzzle(() => P.warehousePuzzle())) { store.set('L3:sorted'); await l3Finish(); }
+        if (await game.puzzle(() => P.warehousePuzzle()) && await stageGame(game, 3)) { store.set('L3:sorted'); await l3Finish(); }
       } });
 
     // ---------- LEVEL 4 terminals (same as talking to the owner)
@@ -513,7 +514,7 @@ export function registerLevelInteractions(game) {
         }
         if (cnt('L7:sym:') < 4) return game.talk([NOVA(`You have found ${cnt('L7:sym:')} of 4 symbols. Look high and low around the lobby.`)]);
         const ok = await game.puzzle(() => P.identityPuzzle({ hasBadge: () => store.hasItem('badge'), code: '3412', order: '❄ 🔔 ★ 🎄' }));
-        if (ok) { store.set('L7:id'); await l7Unlock(); }
+        if (ok && await stageGame(game, 7)) { store.set('L7:id'); await l7Unlock(); }
       } });
     A.symbols.forEach((s) => {
       if (has('L7:nova') || done(7)) s.mesh.material.opacity = 0.55;
@@ -552,7 +553,7 @@ export function registerLevelInteractions(game) {
       label: () => (isL(9) ? 'Examine the bookshelf keypad' : null),
       onUse: async () => {
         if (!has('L9:approval') || !has('L9:hrdoc:hrdoc1')) return game.talk([NOVA('A tiny keypad is hidden between the books. It needs a code in two parts: Part A from a sealed HR memo, Part B from the approval certificate.')]);
-        if (await game.puzzle(() => P.keypadPuzzle({ kicker: 'Level 9 · Secret passage', title: 'Hidden bookshelf keypad', lead: 'Enter Part A followed by Part B.', code: '2512' }))) { store.set('L9:code'); await l9Finish(); }
+        if (await game.puzzle(() => P.keypadPuzzle({ kicker: 'Level 9 · Secret passage', title: 'Hidden bookshelf keypad', lead: 'Enter Part A followed by Part B.', code: '2512' })) && await stageGame(game, 9)) { store.set('L9:code'); await l9Finish(); }
       } });
     // LEVEL 10
     game.addZone({ test: () => isL(10) && !has('L10:enter') && game.player.pos.z < -9.3, onEnter: async () => {
@@ -577,9 +578,12 @@ export function registerLevelInteractions(game) {
           { label: 'The finance vault combination', options: ['1224', '2512', '2412', '3412'], answer: '2412' },
           { label: 'The floor where the final keys were hidden', options: ['Floor 9', 'Floor 2', 'Ground floor', 'The roof'], answer: 'Floor 2' },
         ] }));
-        if (ok) { store.set('L10:final'); await game.finale(); }
+        if (ok && await stageGame(game, 10)) { store.set('L10:final'); await game.finale(); }
       } });
   }
+
+  // Resume a level-5 finish interrupted by a reload (its trigger is not an interaction).
+  { let tries = 0; const iv = setInterval(() => { if (game.mode === 'play') { clearInterval(iv); checkL5(); } else if (++tries > 60) clearInterval(iv); }, 1000); }
 
   // ============================================================== level sequences
   async function l4Flow() {
@@ -667,6 +671,7 @@ export function registerLevelInteractions(game) {
     await game.talk([NOVA('Presents dispatched. But Santa’s automations are frozen. Arslan is at the big dashboard at the back of the room.')]);
   }
   async function l4Dashboard() {
+    await stageGame(game, 4);
     await game.cinematic(async (c) => {
       await c.look(new THREE.Vector3(-17, 1.8, -4.8), new THREE.Vector3(-17, 1.6, -11.8), 1.4);
       c.caption('All systems synchronising…');
@@ -682,7 +687,10 @@ export function registerLevelInteractions(game) {
     await game.completeLevel(4, () => game.doors.fin.openDoor());
     await game.talk([L('arslan', 'Look at that. Every monitor in the room, in sync. I may frame this.'), NOVA('Wonderful! Next, Santa’s cloud has lost its connection. The Finance & HR office is through reception, on the right.')]);
   }
+  let l5Busy = false;
   async function l5Finish() {
+    if (l5Busy || done(5)) return; l5Busy = true;
+    await stageGame(game, 5);
     await game.cinematic(async (c) => {
       await c.look(new THREE.Vector3(11, 1.6, 8.6), A.cloudCenter, 1.4);
       c.caption('The Christmas Cloud is forming…');

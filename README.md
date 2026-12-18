@@ -18,6 +18,25 @@ It is fully playable, with ten levels across two fictionalised offices, 24 inter
 - **Big-screen party leaderboard:** open the game with `?board` at the end of the address (for example `https://…/index.html?board`) on the TV at the Christmas party. It shows a podium and places 4–10, refreshes every 20 s, rotates through the four awards and makes new finishers glow.
 - **Fixes:** a white haze could stay over the screen after skipping the intro; colleagues no longer repeat a problem after it is solved, and everyone has a party line once the treasure is found; the main menu fits shorter laptop screens.
 
+## Stage mini-games (v1.2)
+
+Each level's key is earned by solving one timed mini-game, themed on Microsoft business applications and modern work tools. Every colleague gets exactly the same puzzles (they are seeded), so times are comparable on the leaderboard.
+
+| Level | Game | Theme |
+|---|---|---|
+| 1 | Word Hunt (guess a five-letter word in six tries) | Microsoft 365 |
+| 2 | Four by Four (sort 16 tiles into four groups) | Dynamics 365 Finance |
+| 3 | One-Stroke Route (one line through every square, numbers in order) | Warehouse picking |
+| 4 | Mini Crossword | Power Platform |
+| 5 | Word Hunt | Identity and access |
+| 6 | Four by Four | Dynamics 365 Sales and Customer Insights |
+| 7 | One-Stroke Route | Security sweep |
+| 8 | Mini Crossword | Business Central |
+| 9 | Word Hunt | Copilot Studio |
+| 10 | Four by Four, grand finale | Microsoft 365, Power Platform, Azure |
+
+The games can't be closed until solved, because the key depends on them. Each one has a hint button that always leads to a solution, at the normal hint cost (−100 points and that level's no-hint bonus). Change the words, groups and clues in `src/game/stagegames.js`.
+
 ## Share it with the team (GitHub + Supabase)
 
 1. **Leaderboard (Supabase, about 5 minutes).** Create a free project, open *SQL editor*, paste and run `supabase/schema.sql`. Then copy two values: the **Project URL** (Project home page, or *Connect*) and the **publishable key** (*Project Settings › API Keys*, starts with `sb_publishable_`). Never use a secret or service-role key. Supabase is retiring the older "anon" keys in early 2027; the game accepts either.
@@ -79,7 +98,7 @@ Extras: 10 hidden presents (+100 each), four discoverable Easter eggs (Clay’s 
 ## 4. Scoring (deterministic)
 
 `total = max(0, 1000×levels + 250×levels-without-hints + 100×presents − 100×hints + completionBonus)`.
-The completion bonus is 2,000 at 15:00 or faster, falls linearly to 0 at 45:00, and is awarded only when all 10 levels are completed.
+The completion bonus is 2,000 at 30:00 or faster, falls linearly to 0 at 90:00, and is awarded only when all 10 levels are completed. The clock keeps running during puzzles and the stage mini-games.
 Leaderboard tie-break: higher score → fewer hints → faster time → earlier submission.
 Time counts active play (dialogue and puzzles included; menus, pauses and cinematics excluded).
 

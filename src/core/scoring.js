@@ -5,8 +5,8 @@ export const SCORING = {
   PRESENT_POINTS: 100,
   HINT_PENALTY: 100,
   COMPLETION_BONUS_MAX: 2000,
-  FULL_BONUS_SECONDS: 15 * 60, // full completion bonus at or under 15:00
-  ZERO_BONUS_SECONDS: 45 * 60, // linear decay to zero at 45:00
+  FULL_BONUS_SECONDS: 30 * 60, // full completion bonus at or under 30:00 (ten levels plus ten stage mini-games)
+  ZERO_BONUS_SECONDS: 90 * 60, // linear decay to zero at 90:00
   TOTAL_LEVELS: 10,
   TOTAL_PRESENTS: 10,
 };

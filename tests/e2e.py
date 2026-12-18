@@ -33,6 +33,7 @@ window.__drive = async (id) => {
     await sleep(50);
     if (!document.querySelector('#dialogue').classList.contains('hidden')) { __game.advance(); i = 0; continue; }
     if (!document.querySelector('#cine').classList.contains('hidden')) { __game.skipCine(); i = 0; continue; }
+    if (window.__auto) { const a = window.__auto; window.__auto = null; await a(); i = 0; continue; } // e.g. level 5's stage game opens on its own
     if (i > 8) break;
   }
   return err || 'ok';
@@ -43,6 +44,7 @@ window.__settle = async () => {
     await sleep(50);
     if (!document.querySelector('#dialogue').classList.contains('hidden')) { __game.advance(); i = 0; continue; }
     if (!document.querySelector('#cine').classList.contains('hidden')) { __game.skipCine(); i = 0; continue; }
+    if (window.__auto) { const a = window.__auto; window.__auto = null; await a(); i = 0; continue; }
     if (i > 10) break;
   }
 };

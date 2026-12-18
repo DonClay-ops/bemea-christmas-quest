@@ -9,11 +9,11 @@ t('perfect run: 10 levels, no hints, 10 presents, 12 minutes', () => {
   const s = computeScore({ levelsCompleted: 10, levelsWithoutHints: 10, presents: 10, hints: 0, seconds: 720, completed: true });
   assert.equal(s.total, 10000 + 2500 + 1000 + 2000);
 });
-t('completion bonus decays linearly between 15:00 and 45:00', () => {
-  assert.equal(completionBonus(900, true), 2000);
-  assert.equal(completionBonus(1800, true), 1000);
-  assert.equal(completionBonus(2700, true), 0);
-  assert.equal(completionBonus(5000, true), 0);
+t('completion bonus decays linearly between 30:00 and 90:00', () => {
+  assert.equal(completionBonus(1800, true), 2000);
+  assert.equal(completionBonus(3600, true), 1000);
+  assert.equal(completionBonus(5400, true), 0);
+  assert.equal(completionBonus(9000, true), 0);
   assert.equal(completionBonus(600, false), 0);
 });
 t('hint penalty applies and removes no-hint bonus for that level', () => {

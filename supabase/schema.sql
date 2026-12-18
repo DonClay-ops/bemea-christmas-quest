@@ -44,9 +44,9 @@ returns int language sql immutable as $$
     + least(greatest(p_levels_no_hint, 0), 10) * 250
     + least(greatest(p_presents, 0), 10) * 100
     - greatest(p_hints, 0) * 100
-    + case when p_seconds <= 900 then 2000
-           when p_seconds >= 2700 then 0
-           else round(2000.0 * (2700 - p_seconds) / 1800.0)::int end
+    + case when p_seconds <= 1800 then 2000
+           when p_seconds >= 5400 then 0
+           else round(2000.0 * (5400 - p_seconds) / 3600.0)::int end
   );
 $$;
 
@@ -72,7 +72,7 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare
   r runs%rowtype;
   v_wall int; v_secs int; v_score int;
-  c_min_seconds constant int := 240; -- nobody can genuinely finish all ten levels faster than this
+  c_min_seconds constant int := 480; -- nobody can genuinely finish ten levels and ten mini-games faster than this
 begin
   select * into r from runs where runs.run_id = p_run_id for update;
   if not found or r.run_token_hash <> encode(digest(coalesce(p_token, ''), 'sha256'), 'hex') then raise exception 'Unknown run'; end if;
