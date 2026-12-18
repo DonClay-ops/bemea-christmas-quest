@@ -1,5 +1,19 @@
 // Minimal observable game store with localStorage persistence (no external state library needed).
-const SAVE_KEY = 'bemea-xmas-quest-save-v1';
+// One saved game per display name, so several colleagues can share a computer. Each save is
+// protected by the player's 4-digit PIN (only a hash of it is stored).
+const SAVES_KEY = 'bemea-xmas-quest-saves-v2';
+export const nameKey = (n) => String(n || '').trim().toLowerCase();
+
+export async function hashPin(name, pin) {
+  const txt = `bemea-xmas|${nameKey(name)}|${pin}`;
+  try {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  } catch {
+    let h = 2166136261; for (const ch of txt) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return 'f' + (h >>> 0).toString(16);
+  }
+}
 const SETTINGS_KEY = 'bemea-xmas-quest-settings-v1';
 
 export const DEFAULT_SETTINGS = {
@@ -55,19 +69,32 @@ class Store {
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit(type, data) { for (const fn of this.listeners) fn(type, data); }
 
-  hasSave() {
-    try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return !!(s && s.version === 1); } catch { return false; }
+  readSaves() {
+    try { const s = JSON.parse(localStorage.getItem(SAVES_KEY)); if (s && s.slots) return s; } catch { /* corrupted: start fresh */ }
+    return { slots: {} };
   }
-  newRun(name) { this.run = freshRun(name); this.save(); this.emit('run'); }
-  load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (s && s.version === 1) { this.run = { ...freshRun(s.name), ...s }; this.emit('run'); return true; }
-    } catch { /* corrupted save: ignore */ }
-    return false;
+  hasSave() { return Object.keys(this.readSaves().slots).length > 0; }
+  listSaves() {
+    return Object.values(this.readSaves().slots).map((r) => ({ name: r.name, level: r.level, completed: r.completed, savedAt: r.savedAt || r.startedAt })).sort((a, b) => b.savedAt - a.savedAt);
   }
-  save() { if (this.run) try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.run)); } catch { /* storage full/blocked */ } }
-  resetSave() { localStorage.removeItem(SAVE_KEY); this.run = null; }
+  findSave(name) { return this.readSaves().slots[nameKey(name)] || null; }
+  newRun(name, pinHash = null) { this.run = freshRun(name); this.run.pinHash = pinHash; this.save(); this.emit('run'); }
+  useRun(run) { this.run = { ...freshRun(run.name), ...run }; this.save(); this.emit('run'); }
+  load(name) {
+    const r = this.findSave(name); if (!r || r.version !== 1) return false;
+    this.run = { ...freshRun(r.name), ...r }; this.emit('run'); return true;
+  }
+  save() {
+    if (!this.run) return;
+    this.run.savedAt = Date.now();
+    const s = this.readSaves(); s.slots[nameKey(this.run.name)] = this.run;
+    try { localStorage.setItem(SAVES_KEY, JSON.stringify(s)); } catch { /* storage full/blocked */ }
+    this.emit('saved');
+  }
+  resetSave() {
+    if (this.run) { const s = this.readSaves(); delete s.slots[nameKey(this.run.name)]; localStorage.setItem(SAVES_KEY, JSON.stringify(s)); }
+    this.run = null;
+  }
   saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); this.emit('settings'); }
 
   has(flag) { return this.run?.flags.includes(flag); }

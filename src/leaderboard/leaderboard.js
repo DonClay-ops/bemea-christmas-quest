@@ -27,9 +27,9 @@ async function rpc(name, body) {
   return res.json();
 }
 
-export async function startRun(displayName) {
+export async function startRun(displayName, pin) {
   if (!backendConfigured) return null;
-  try { const r = await rpc('start_run', { p_display_name: displayName }); const row = Array.isArray(r) ? r[0] : r; return { runId: row.run_id, token: row.run_token }; }
+  try { const r = await rpc('start_run', { p_display_name: displayName, p_pin: pin || null }); const row = Array.isArray(r) ? r[0] : r; return { runId: row.run_id, token: row.run_token }; }
   catch (e) { console.warn('Leaderboard start_run failed; continuing offline.', e); return null; }
 }
 
@@ -91,3 +91,33 @@ export async function deleteMyEntry(run, demoId) {
   const rows = demoRows().filter((x) => x.id !== demoId); localStorage.setItem(DEMO_KEY, JSON.stringify(rows)); return true;
 }
 export function clearDemoBoard() { localStorage.removeItem(DEMO_KEY); }
+
+// ------------------------------------------------------------ continue on any computer
+// The game state (flags, keys, time, etc.) is saved against the run on the server. The player's
+// name + PIN finds it again; the PIN is checked by the server (bcrypt) and wrong PINs are rate limited.
+export async function saveProgress(run, { keepalive = false } = {}) {
+  if (!backendConfigured || !run?.runId || !run.runToken || run.completed) return false;
+  const { runToken, pinHash, ...state } = run;
+  try {
+    const res = await fetch(`${URL}/rest/v1/rpc/save_progress`, {
+      method: 'POST', keepalive,
+      headers: { apikey: KEY, ...(KEY.startsWith('eyJ') ? { Authorization: `Bearer ${KEY}` } : {}), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_run_id: run.runId, p_token: runToken, p_state: state }),
+    });
+    return res.ok;
+  } catch { return false; }
+}
+
+// Returns { runId, token, state } or null when the name/PIN is not recognised. Throws with a
+// readable message when the server refuses (for example after too many wrong PINs).
+export async function loadProgress(displayName, pin) {
+  if (!backendConfigured) return null;
+  let r;
+  try { r = await rpc('load_progress', { p_display_name: displayName, p_pin: pin }); }
+  catch (e) {
+    const m = /Too many wrong PINs[^"]*/.exec(String(e.message));
+    throw new Error(m ? m[0] : 'Could not reach the online save. Check your connection and try again.');
+  }
+  const row = Array.isArray(r) ? r[0] : r;
+  return row ? { runId: row.run_id, token: row.run_token, state: row.state } : null;
+}

@@ -323,8 +323,8 @@ export function layoutCrossword(words) {
 export function crosswordGame({ kicker, title = 'Mini Crossword', words, lead, onHint }) {
   const L = layoutCrossword(words);
   if (L.unplaced.length) console.warn('Crossword words not placed:', L.unplaced);
-  const rules = 'Click a square (click again to switch Across/Down) or a clue, then type. Arrow keys move, Tab jumps to the next clue, Backspace deletes. <b>Check</b> marks wrong letters for a moment, free of charge.';
-  return shell({ kicker, title, lead: lead || 'Fill the grid.', rules, wide: true, onHint, hintLabel: 'Reveal this word' }, (body, g) => {
+  const rules = 'Click a square (click again to switch Across/Down) or a clue, then type. Arrow keys move, Tab jumps to the next clue, Backspace deletes. All the answers are in the <b>word bank</b>: match each one to its clue. A word turns green when it is right. <b>Check</b> marks wrong letters, free of charge. Stuck? <b>Reveal this word</b> fills in the word you have selected.';
+  return shell({ kicker, title, lead: lead || 'Fill the grid using the word bank. Every answer is listed below: just match them to the clues.', rules, wide: true, onHint, hintLabel: 'Reveal this word' }, (body, g) => {
     const cell = Math.min(40, Math.floor(520 / Math.max(L.rows, L.cols)));
     const gridEl = h('div', { class: 'mg-xgrid', style: `--r:${L.rows};--c:${L.cols};--cell:${cell}px` });
     const map = new Map(), K = (r, c) => r * 1000 + c;
@@ -355,7 +355,9 @@ export function crosswordGame({ kicker, title = 'Mini Crossword', words, lead, o
       clueLists.append(col);
     });
     const bCheck = h('button', { type: 'button', class: 'btn' }, 'Check');
-    body.append(stage(clueBar, h('div', { class: 'mg-xwrap' }, h('div', {}, gridEl, h('div', { class: 'mg-xbtns' }, bCheck)), clueLists)));
+    const bank = h('div', { class: 'mg-xbank', 'aria-label': 'Word bank' }, h('span', { class: 'mg-xbank-t' }, 'Word bank'));
+    const bankEls = L.words.map((w, wi) => ({ w, wi })).sort((a, b) => a.w.answer.localeCompare(b.w.answer)).map(({ w, wi }) => { const e = h('span', { class: 'mg-xword' }, w.answer); bank.append(e); return { e, wi }; });
+    body.append(stage(clueBar, bank, h('div', { class: 'mg-xwrap' }, h('div', {}, gridEl, h('div', { class: 'mg-xbtns' }, bCheck)), clueLists)));
     let act = null, dir0 = L.words[0].dir;
     const cellsOf = (wi) => { const w = L.words[wi]; return [...w.answer].map((_, i) => map.get(K(w.r + (w.dir === 'down' ? i : 0), w.c + (w.dir === 'across' ? i : 0)))); };
     const firstEmpty = (wi) => cellsOf(wi).find((c) => !c.val);
@@ -368,6 +370,10 @@ export function crosswordGame({ kicker, title = 'Mini Crossword', words, lead, o
       const wi = act ? act[dir0] : -1, ws = wi >= 0 ? new Set(cellsOf(wi)) : new Set();
       map.forEach((cl) => { cl.el.classList.toggle('inword', ws.has(cl)); cl.el.classList.toggle('act', cl === act); cl.el.querySelector('b').textContent = cl.val; });
       clueEls.forEach((e, i) => e?.classList.toggle('on', i === wi));
+      const solvedW = L.words.map((_, i) => cellsOf(i).every((c) => c.val === c.ch));
+      solvedW.forEach((ok, i) => { clueEls[i]?.classList.toggle('done', ok); cellsOf(i).forEach((c) => { if (ok) c.el.classList.add('good'); }); });
+      map.forEach((cl) => { if (![cl.across, cl.down].some((x) => x != null && solvedW[x])) cl.el.classList.remove('good'); });
+      bankEls.forEach(({ e, wi: i }) => e.classList.toggle('used', solvedW[i]));
       if (wi >= 0) { const w = L.words[wi]; clueBar.innerHTML = ''; clueBar.append(h('b', {}, `${w.num} ${w.dir === 'across' ? 'Across' : 'Down'}`), ` ${w.clue}`); }
     }
     function move(cl, d, dir = dir0) {

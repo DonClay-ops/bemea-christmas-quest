@@ -6,7 +6,7 @@ import gsap from 'gsap';
 import { Game, LEVELS } from './game/game.js';
 
 gsap.ticker.lagSmoothing(0); // keep cinematic timing tied to real time, even after a slow frame
-import { store } from './core/store.js';
+import { store, hashPin } from './core/store.js';
 import { audio } from './core/audio.js';
 import { computeScore, formatTime, SCORING } from './core/scoring.js';
 import { KEY_DEFS } from './world/effects.js';
@@ -57,7 +57,7 @@ async function boot() {
 function showMenu() {
   game.mode = 'menu'; game.cineCam = false; game.fireworks = false;
   hide('#hud'); hide('#finale'); hide('#resume'); show('#menu');
-  $('#btn-continue').disabled = !store.hasSave();
+  $('#btn-continue').disabled = !store.hasSave() && !LB.backendConfigured;
   if (document.pointerLockElement) document.exitPointerLock();
   $('#menu .btn.primary').focus();
 }
@@ -67,32 +67,99 @@ $('#menu').addEventListener('click', (e) => {
   ({ start: askName, continue: continueGame, how: howToPlay, leaderboard: () => leaderboard(), settings: settingsModal, credits })[act]?.();
 });
 
+const pinInput = (label) => h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: 4, pattern: '[0-9]*', placeholder: '••••', class: 'pin-input', 'aria-label': label });
+const onlyDigits = (inp) => inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); });
+
 function askName() {
-  openModal({ kicker: 'New adventure', title: 'Choose your display name', build: (b, api) => {
-    b.append(h('p', { class: 'lead', html: 'This name appears on the shared leaderboard. Use a first name or nickname: no other personal information is collected. <br>Starting a new adventure replaces any saved progress on this device.' }));
-    const inp = h('input', { type: 'text', maxlength: 24, placeholder: 'e.g. Snow Champion', 'aria-label': 'Display name', value: store.run?.name || '' });
+  openModal({ kicker: 'New adventure', title: 'Choose your name and PIN', build: (b, api) => {
+    b.append(h('p', { class: 'lead', html: `Your name appears on the shared leaderboard: use a first name or nickname. Your <b>4-digit PIN</b> lets you stop at any time and continue later${LB.backendConfigured ? ', on this or any other computer' : ' on this computer'}. Don’t use a PIN you use anywhere else.` }));
+    const inp = h('input', { type: 'text', maxlength: 24, placeholder: 'e.g. Snow Champion', 'aria-label': 'Display name', value: '' });
+    const pin = pinInput('Choose a 4-digit PIN'), pin2 = pinInput('Repeat your PIN');
+    [pin, pin2].forEach(onlyDigits);
     const go = h('button', { type: 'button', class: 'btn primary' }, 'Begin the quest');
-    b.append(inp, h('div', { class: 'actions' }, go));
-    const start = () => { const n = inp.value.trim().replace(/[<>]/g, '').slice(0, 24); if (n.length < 2) return api.msg('Please enter at least 2 characters.', 'err'); closeModal(true); startGame(n); };
-    go.addEventListener('click', start); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
+    b.append(h('label', { class: 'field' }, h('span', {}, 'Display name'), inp),
+      h('div', { class: 'pin-row' }, h('label', { class: 'field' }, h('span', {}, '4-digit PIN'), pin), h('label', { class: 'field' }, h('span', {}, 'Repeat PIN'), pin2)),
+      h('div', { class: 'actions' }, go));
+    const start = async () => {
+      const n = inp.value.trim().replace(/[<>]/g, '').slice(0, 24);
+      if (n.length < 2) return api.msg('Please enter a name of at least 2 characters.', 'err');
+      if (!/^\d{4}$/.test(pin.value)) return api.msg('Please choose a PIN of exactly 4 digits.', 'err');
+      if (pin.value !== pin2.value) return api.msg('The two PINs don’t match. Please type them again.', 'err');
+      const hash = await hashPin(n, pin.value);
+      const existing = store.findSave(n);
+      if (existing && existing.pinHash && existing.pinHash !== hash) return api.msg('That name already has a saved game on this computer. Choose another name, or use Continue Game.', 'err');
+      if (existing && !existing.completed && !confirm(`${n}, you already have a saved game at Level ${existing.level}. Start again from the beginning? (Cancel to keep it; use Continue Game instead.)`)) return;
+      closeModal(true); startGame(n, pin.value, hash);
+    };
+    go.addEventListener('click', start); [inp, pin, pin2].forEach((x) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); }));
     setTimeout(() => inp.focus(), 50);
   } });
 }
 
-async function startGame(name) {
-  store.newRun(name);
+async function startGame(name, pin = null, pinHash = null) {
+  store.newRun(name, pinHash);
   hide('#menu');
-  LB.startRun(name).then((r) => { if (r && store.run) { store.run.runId = r.runId; store.run.runToken = r.token; store.save(); } });
+  LB.startRun(name, pin).then((r) => { if (r && store.run) { store.run.runId = r.runId; store.run.runToken = r.token; store.save(); syncNow(); } });
   game.loadOffice('903');
   const sp = game.world.spawn; game.player.teleport(sp.pos, sp.yaw);
   audio.startMusic('calm');
   await introCinematic();
   enterPlay();
   UI.levelBanner(1, LEVELS[0].title);
+  setTimeout(() => toast(`💾 Progress saves automatically. To stop, just close the game: next time choose Continue Game and enter your name and PIN.`, 7000), 4500);
 }
 
 function continueGame() {
-  if (!store.load()) return toast('No saved game found.');
+  const saves = store.listSaves();
+  openModal({ kicker: 'Welcome back', title: 'Continue your adventure', build: (b, api) => {
+    b.append(h('p', { class: 'lead', html: `Enter the name and 4-digit PIN you chose when you started.${LB.backendConfigured ? ' Your progress follows you to any computer.' : ''}` }));
+    const inp = h('input', { type: 'text', maxlength: 24, 'aria-label': 'Display name', placeholder: 'Your display name' });
+    const pin = pinInput('Your 4-digit PIN'); onlyDigits(pin);
+    if (saves.length) {
+      const chips = h('div', { class: 'save-chips' });
+      saves.slice(0, 8).forEach((sv) => chips.append(h('button', { type: 'button', class: 'save-chip', onclick: () => { inp.value = sv.name; pin.value = ''; pin.focus(); } }, h('b', {}, sv.name), h('small', {}, sv.completed ? 'Finished' : `Level ${sv.level}`))));
+      b.append(h('div', { class: 'field' }, h('span', {}, 'Saved on this computer (click your name)'), chips));
+    }
+    const go = h('button', { type: 'button', class: 'btn primary' }, 'Continue');
+    b.append(h('div', { class: 'pin-row' }, h('label', { class: 'field' }, h('span', {}, 'Display name'), inp), h('label', { class: 'field' }, h('span', {}, '4-digit PIN'), pin)), h('div', { class: 'actions' }, go));
+    let busy = false;
+    const submit = async () => {
+      if (busy) return;
+      const n = inp.value.trim(), p = pin.value;
+      if (n.length < 2 || !/^\d{4}$/.test(p)) return api.msg('Please enter your name and your 4-digit PIN.', 'err');
+      busy = true; go.disabled = true; api.msg('Checking…');
+      try {
+        const hash = await hashPin(n, p);
+        const local = store.findSave(n);
+        const localOk = !!local && (!local.pinHash || local.pinHash === hash);
+        let cloud = null;
+        try { cloud = await LB.loadProgress(n, p); } catch (e) { if (!localOk) return api.msg(e.message, 'err'); }
+        if (cloud && cloud.state && (!localOk || (cloud.state.elapsedMs || 0) > (local.elapsedMs || 0))) {
+          store.useRun({ ...cloud.state, runId: cloud.runId, runToken: cloud.token, pinHash: hash });
+        } else if (localOk) {
+          store.load(n);
+          // the server hands out a fresh run token on every successful PIN check
+          if (cloud && cloud.runId === store.run.runId) { store.run.runToken = cloud.token; store.run.pinHash = hash; store.save(); }
+        } else return api.msg(local ? 'That PIN is not right for this name. Please try again.' : 'No saved game found for that name and PIN.', 'err');
+        closeModal(true); resumeGame();
+      } finally { busy = false; go.disabled = false; }
+    };
+    go.addEventListener('click', submit); [inp, pin].forEach((x) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }));
+    setTimeout(() => (saves.length === 1 ? (inp.value = saves[0].name, pin) : inp).focus(), 50);
+  } });
+}
+
+// ---- online save: a few seconds after each change, at each level, and when the tab is hidden
+let syncTimer = 0;
+function syncNow(opts) { clearTimeout(syncTimer); syncTimer = 0; if (store.run) LB.saveProgress(store.run, opts); }
+store.on((type) => {
+  if (!LB.backendConfigured || !store.run) return;
+  if (type === 'level') syncNow();
+  else if (type === 'saved' && !syncTimer) syncTimer = setTimeout(syncNow, 15000);
+});
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && store.run && game.mode !== 'menu') { store.run.pos = { x: game.player.pos.x, z: game.player.pos.z, yaw: game.player.yaw }; store.save(); syncNow({ keepalive: true }); } });
+
+function resumeGame() {
   hide('#menu');
   const r = store.run;
   if (r.completed) { game.loadOffice('207'); game.player.teleport(new THREE.Vector3(0, 0, -16), 0); }
@@ -455,7 +522,8 @@ function testApi() {
   return {
     game, store, LEVELS, EMPLOYEES,
     start: (name = 'Test Player') => { audio.init(); return startGame(name); },
-    continueGame, showMenu, restartLevel, unstick,
+    continueGame: (name = store.listSaves()[0]?.name) => { if (!store.load(name)) return false; resumeGame(); return true; },
+    showMenu, restartLevel, unstick,
     state: () => ({ mode: game.mode, office: game.office, level: store.run?.level, keys: store.run?.keys, flags: store.run?.flags, presents: store.run?.presents.length, hints: store.run?.hintsUsed, pos: game.player.pos.toArray().map((v) => +v.toFixed(2)), completed: store.run?.completed, inventory: store.run?.inventory.map((i) => i.id), focus: game.focus?.label || null }),
     interactables: () => game.interacts.map((i) => ({ id: i.id, label: typeof i.label === 'function' ? i.label() : i.label })),
     async interact(id) {

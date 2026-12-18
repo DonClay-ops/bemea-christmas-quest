@@ -177,6 +177,7 @@ export function buildOffice903(scene, materials, quality) {
   A.supriya = { pos: new THREE.Vector3(-15.5, 0, -4.78), rot: 0, seated: true };
   A.muteeb = { pos: new THREE.Vector3(-20.6, 0, -3.8), rot: -Math.PI * 0.75 };
   A.shilpaCRM = { pos: new THREE.Vector3(-22.5, 0, -4.78), rot: 0, seated: true };
+  A.henna = { pos: new THREE.Vector3(-19, 0, -4.78), rot: 0, seated: true };
   A.pipes = { pos: new THREE.Vector3(-12, 1.0, -5.6) };
   A.einvoice = { pos: new THREE.Vector3(-15.5, 1.0, -5.6) };
   A.crmMatch = { pos: new THREE.Vector3(-21, 1.0, -5.6) };

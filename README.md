@@ -3,7 +3,7 @@
 *Two Offices. Ten Challenges. One Legendary Christmas Treasure.*
 
 A first-person 3D Christmas adventure for the BEMEA team, built for desktop browsers.
-It is fully playable, with ten levels across two fictionalised offices, 24 interactive employees, NOVA (the Christmas Copilot), a magical transformation of the offices as you progress, a cinematic finale, local saves, and a shared leaderboard (once a backend is configured).
+It is fully playable, with ten levels across two fictionalised offices, 26 interactive colleagues, NOVA (the Christmas Copilot), a magical transformation of the offices as you progress, a cinematic finale, name + PIN saves you can continue later, and a shared leaderboard (once a backend is configured).
 
 > Private internal experience. All story content, customers, invoices, figures and codes are fictional. Office layouts are creative interpretations, **not** the real Oxford Tower floor plans. Character appearances are fictional placeholders.
 
@@ -17,6 +17,15 @@ It is fully playable, with ten levels across two fictionalised offices, 24 inter
 - **New finale moment:** giant brand arcs ignite around the logo in the treasure chamber ("Empowering Tomorrow!") before the chest opens.
 - **Big-screen party leaderboard:** open the game with `?board` at the end of the address (for example `https://…/index.html?board`) on the TV at the Christmas party. It shows a podium and places 4–10, refreshes every 20 s, rotates through the four awards and makes new finishers glow.
 - **Fixes:** a white haze could stay over the screen after skipping the intro; colleagues no longer repeat a problem after it is solved, and everyone has a party line once the treasure is found; the main menu fits shorter laptop screens.
+
+## Saving and continuing (v1.3)
+
+Players choose a display name and a **4-digit PIN** when they start. Progress saves automatically, so they can simply close the game and later choose **Continue Game**, enter their name and PIN, and carry on where they stopped (the clock carries on too).
+
+- On the same computer it works offline: each name has its own save, so colleagues can share a PC.
+- With the Supabase leaderboard switched on, progress is also saved online, so a player can continue on **another computer**. The PIN is checked by the server and stored only as a bcrypt hash; after 8 wrong PINs a name is locked for 15 minutes.
+- Only one computer at a time can carry on with a run: continuing on a new computer moves the run there.
+- To unlock a name early, run `delete from public.pin_attempts where name_key = lower('<name>');` in the SQL editor.
 
 ## Stage mini-games (v1.2)
 
@@ -35,7 +44,7 @@ Each level's key is earned by solving one timed mini-game, themed on Microsoft b
 | 9 | Word Hunt | Copilot Studio |
 | 10 | Four by Four, grand finale | Microsoft 365, Power Platform, Azure |
 
-The games can't be closed until solved, because the key depends on them. Each one has a hint button that always leads to a solution, at the normal hint cost (−100 points and that level's no-hint bonus). Change the words, groups and clues in `src/game/stagegames.js`.
+The games can't be closed until solved, because the key depends on them. Each one has a hint button that always leads to a solution, at the normal hint cost (−100 points and that level's no-hint bonus). The crosswords are kept short (six everyday words) and show a word bank with every answer; each word turns green once it is right. Change the words, groups and clues in `src/game/stagegames.js`.
 
 ## Share it with the team (GitHub + Supabase)
 
@@ -85,8 +94,8 @@ Accessibility: arrow-key look, adjustable sensitivity and invert-Y, text size, r
 | 1 | The Christmas Support Ticket | 903 Reception | Jilna | Scavenger hunt (3 clues + drawer envelope), ticket form, light sequence | Golden Key |
 | 2 | The Dynamics 365 Finance Vault | 903 Operations | Altaf, Sohail | Ledger reconciliation + vault keypad | Silver Key |
 | 3 | The Supply Chain Christmas Crisis | 903 Operations | Zeshan, Daniel | Scan-and-sort mini warehouse + dispatch | Emerald Key |
-| 4 | The Power Platform Meltdown | 903 Operations | Tanver, Supriya, Muteeb, Shilpa, Arslan | Rotate-the-pipes flow repair, e-Invoice validation, CRM matching | Sapphire Key |
-| 5 | The Azure Christmas Cloud | 903 Finance & HR | Shilpa, Swetha, Mubeen | Collect 3 fragments, colleague-role matching, latency-budget network routing | Crystal Key |
+| 4 | The Power Platform Meltdown | 903 Operations | Tanver, Supriya, Muteeb, Shilpa P, Henna, Arslan | Rotate-the-pipes flow repair, e-Invoice validation, CRM matching | Sapphire Key |
+| 5 | The Azure Christmas Cloud | 903 Finance & HR | Shilpa N, Swetha, Mubeen | Collect 3 fragments, colleague-role matching, latency-budget network routing | Crystal Key |
 | 6 | Close the Christmas Deal | 903 Sales & Marketing | Clay, Fafroune, Angel, Tasneem, Fazil | Asset hunt, poster tile-swap, pipeline stage gates | Ruby Key |
 | 7 | The Entra ID Elevator | 903 Lift lobby | NOVA | Hidden symbols + fictional 3-factor check + floor select | Diamond Key |
 | 8 | The Business Central Christmas Rescue | 207 | Sairam, Akhil, Zakir, Jawad | Document hunt, order matching, stock reconciliation | Platinum Key |
@@ -164,7 +173,7 @@ Without these variables the game uses a **local demonstration leaderboard** stor
 
 ## 8. Customising
 
-- **Employees:** edit `src/config/employees.js` (names, roles, palette, `model`). Shilpa is listed in both CRM and HR in the source data. She is kept as **one record with two role placements** (`identityNote`) until this is confirmed.
+- **Employees:** edit `src/config/employees.js` (names, roles, palette, `model`); desk positions are in `src/world/office*.js` and `NPC_PLACEMENTS` in `src/game/game.js`. Long roles wrap onto two lines on the name labels.
 - **Dialogue and hints:** `src/game/levels.js`.
 - **Puzzle answers/data:** `src/game/levels.js` and `src/game/puzzles.js`.
 - **Layout:** `src/world/office903.js`, `src/world/office207.js`.

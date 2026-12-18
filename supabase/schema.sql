@@ -50,7 +50,23 @@ returns int language sql immutable as $$
   );
 $$;
 
-create or replace function public.start_run(p_display_name text)
+-- Name + PIN (v1.3): the PIN lets a player continue on any computer. Only a bcrypt hash is stored.
+alter table public.runs add column if not exists pin_hash text;
+alter table public.runs add column if not exists progress jsonb;
+alter table public.runs add column if not exists progress_at timestamptz;
+create index if not exists runs_lower_name_idx on public.runs (lower(display_name)) where status = 'started';
+
+-- Wrong-PIN counter per name: 8 wrong PINs lock that name for 15 minutes.
+create table if not exists public.pin_attempts (
+  name_key     text primary key,
+  fails        integer not null default 0,
+  locked_until timestamptz
+);
+alter table public.pin_attempts enable row level security;
+revoke all on public.pin_attempts from anon, authenticated;
+
+drop function if exists public.start_run(text);
+create or replace function public.start_run(p_display_name text, p_pin text default null)
 returns table (run_id uuid, run_token text)
 language plpgsql security definer set search_path = public, extensions as $$
 declare
@@ -59,11 +75,54 @@ declare
   v_id uuid;
 begin
   if char_length(v_name) < 2 or char_length(v_name) > 24 then raise exception 'Invalid display name'; end if;
+  if p_pin is not null and p_pin !~ '^[0-9]{4}$' then raise exception 'PIN must be 4 digits'; end if;
   if (select count(*) from runs r where r.display_name = v_name and r.started_at > now() - interval '10 minutes') >= 5 then
     raise exception 'Too many new runs. Please wait a few minutes.';
   end if;
-  insert into runs (run_token_hash, display_name) values (encode(digest(v_token, 'sha256'), 'hex'), v_name) returning runs.run_id into v_id;
+  insert into runs (run_token_hash, display_name, pin_hash)
+  values (encode(digest(v_token, 'sha256'), 'hex'), v_name, case when p_pin is null then null else crypt(p_pin, gen_salt('bf', 8)) end)
+  returning runs.run_id into v_id;
   return query select v_id, v_token;
+end; $$;
+
+-- Saves the game state of an unfinished run (needs the run token).
+create or replace function public.save_progress(p_run_id uuid, p_token text, p_state jsonb)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if p_state is null or octet_length(p_state::text) > 100000 then raise exception 'Invalid progress'; end if;
+  update runs set progress = p_state, progress_at = now()
+  where runs.run_id = p_run_id and status = 'started' and run_token_hash = encode(digest(coalesce(p_token, ''), 'sha256'), 'hex');
+  return found;
+end; $$;
+
+-- Finds the newest unfinished run for this name + PIN. Returns nothing when not recognised (the
+-- same answer whether the name or the PIN is wrong). Issues a fresh run token on success, so only
+-- the computer that most recently continued can keep saving and submit the score.
+create or replace function public.load_progress(p_display_name text, p_pin text)
+returns table (run_id uuid, run_token text, state jsonb)
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_key text := lower(btrim(coalesce(p_display_name, '')));
+  v_lock timestamptz; v_fails int;
+  v_run uuid; v_state jsonb;
+  v_token text := encode(gen_random_bytes(24), 'hex');
+begin
+  select a.locked_until, a.fails into v_lock, v_fails from pin_attempts a where a.name_key = v_key;
+  if v_lock is not null and v_lock > now() then raise exception 'Too many wrong PINs for this name. Please try again in 15 minutes.'; end if;
+  if v_lock is not null then update pin_attempts set fails = 0, locked_until = null where name_key = v_key; end if;
+  select r.run_id, r.progress into v_run, v_state from runs r
+  where lower(r.display_name) = v_key and r.status = 'started' and r.pin_hash is not null
+    and coalesce(p_pin, '') ~ '^[0-9]{4}$' and r.pin_hash = crypt(p_pin, r.pin_hash)
+  order by r.started_at desc limit 1;
+  if v_run is null then
+    insert into pin_attempts as a (name_key, fails) values (v_key, 1)
+    on conflict (name_key) do update set fails = a.fails + 1,
+      locked_until = case when a.fails + 1 >= 8 then now() + interval '15 minutes' else null end;
+    return;
+  end if;
+  delete from pin_attempts where name_key = v_key;
+  update runs set run_token_hash = encode(digest(v_token, 'sha256'), 'hex') where runs.run_id = v_run;
+  return query select v_run, v_token, v_state;
 end; $$;
 
 create or replace function public.submit_run(p_run_id uuid, p_token text, p_levels_no_hint int, p_presents int, p_hints int, p_client_seconds int)
@@ -117,10 +176,11 @@ begin
   return found;
 end; $$;
 
-revoke all on function public.start_run(text), public.submit_run(uuid, text, int, int, int, int), public.get_leaderboard(text, int), public.delete_my_entry(uuid, text), public._quest_score(int, int, int, int) from public;
-grant execute on function public.start_run(text), public.submit_run(uuid, text, int, int, int, int), public.get_leaderboard(text, int), public.delete_my_entry(uuid, text) to anon;
+revoke all on function public.start_run(text, text), public.save_progress(uuid, text, jsonb), public.load_progress(text, text), public.submit_run(uuid, text, int, int, int, int), public.get_leaderboard(text, int), public.delete_my_entry(uuid, text), public._quest_score(int, int, int, int) from public;
+grant execute on function public.start_run(text, text), public.save_progress(uuid, text, jsonb), public.load_progress(text, text), public.submit_run(uuid, text, int, int, int, int), public.get_leaderboard(text, int), public.delete_my_entry(uuid, text) to anon;
 
 -- ADMIN (run in the SQL editor as the project owner, never from the browser):
 --   remove one entry:          update public.runs set status = 'removed' where run_id = '<uuid>';
---   delete abandoned runs:     delete from public.runs where status = 'started' and started_at < now() - interval '2 days';
+--   delete abandoned runs:     delete from public.runs where status = 'started' and started_at < now() - interval '14 days';
+--   unlock a name (wrong PINs): delete from public.pin_attempts where name_key = lower('<name>');
 --   reset the whole board:     truncate public.runs;

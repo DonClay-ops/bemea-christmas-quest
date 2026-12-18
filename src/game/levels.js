@@ -55,7 +55,7 @@ export const LEVELS = [
       { text: 'Talk to Arslan at the automation dashboard', done: has('L4:arslan'), target: A.arslan?.pos },
       { text: 'Repair the Christmas flow with Tanver', done: has('L4:flow'), target: A.tanver?.pos },
       { text: "Fix Santa's e-Invoice with Supriya", done: has('L4:einv'), target: A.supriya?.pos },
-      { text: 'Clean up the CRM with Muteeb and Shilpa', done: has('L4:crm'), target: A.muteeb?.pos },
+      { text: 'Clean up the CRM with Muteeb, Shilpa P and Henna', done: has('L4:crm'), target: A.muteeb?.pos },
       { text: 'Activate the Christmas automation dashboard', done: has('L4:dash'), target: A.dashboard?.pos },
     ],
     hints: ['Arslan is near the big red dashboard on the back wall of the Operations Room. Tanver, Supriya, Muteeb and Shilpa sit along the row of desks in front of it.', 'Flow: rotate tiles until a glowing line runs from ⚡ to 🎄. Invoice: the TRN is too short, 31 February does not exist, and UAE VAT is 5%, not 15%.', 'CRM: late deliveries → route optimisation; forgotten follow-ups → automated reminders; duplicates → duplicate detection; paper leave forms → self-service leave app.'],
@@ -65,7 +65,7 @@ export const LEVELS = [
     steps: (A) => [
       { text: 'Talk to Swetha, Cloud Specialist', done: has('L5:swetha'), target: A.swetha?.pos },
       { text: `Find three glowing cloud fragments (${cnt('L5:frag:')}/3)`, done: cnt('L5:frag:') >= 3, target: !has('L5:frag:1') ? A.fragDrawer?.pos : !has('L5:frag:2') ? A.frag2?.pos : A.frag3?.pos },
-      { text: "Help Shilpa (HR) confirm who's who", done: has('L5:hr'), target: A.shilpaHR?.pos },
+      { text: "Help Shilpa N (HR) confirm who's who", done: has('L5:hr'), target: A.shilpaHR?.pos },
       { text: 'Reconnect the network route with Mubeen', done: has('L5:net'), target: A.mubeen?.pos },
     ],
     hints: ['Fragments: one in a filing-cabinet drawer by the back wall, one beside the tall plant in the corner, and one on top of the tall cabinet near the windows.', 'Colleague roles are shown on the name labels above everyone’s heads. You met them earlier.', 'Fastest route: North Pole → Arctic Edge → Frost Gateway → Aurora Hub → Desert Edge → Dubai Office (60 ms).'],
@@ -151,8 +151,11 @@ export function registerLevelInteractions(game) {
     zeshan: 'A present in the wrong bin is just an expensive surprise.',
     daniel: 'Scan it, stage it, ship it. The WMS way.',
     tanver: 'I logged the bug as “works on Santa’s machine”.',
-    supriya: 'Even Santa needs a valid e-Invoice!',
-    muteeb: 'Santa’s pipeline is the only pipeline that closes in a single night.',
+    supriya: 'Even Santa needs a valid e-Invoice! UAE rules apply at the North Pole too.',
+    muteeb: 'Santa’s pipeline is the only pipeline that closes in a single night. And it runs on Power Platform.',
+    shilpaP: 'A Power App for the reindeer roster, a flow for the cookie approvals. Christmas, low-code.',
+    shilpaN: 'HR reminder: the Christmas party is mandatory fun. Ugly jumpers optional.',
+    henna: 'Sales, Customer Insights, Customer Service, Field Service: Santa uses all four, and still asks me for a demo.',
     arslan: 'Finance and supply chain finally agree. It must be Christmas.',
     swetha: 'The North Pole cloud is experiencing unexpected consumption!',
     mubeen: 'Somebody set the reindeer VMs to “always on”. All of them.',
@@ -261,13 +264,14 @@ export function registerLevelInteractions(game) {
     tanver: async () => { if (!isL(4) || has('L4:flow')) return false; await l4Flow(); return true; },
     supriya: async () => { if (!isL(4) || has('L4:einv')) return false; await l4Invoice(); return true; },
     muteeb: async () => { if (!isL(4) || has('L4:crm')) return false; await l4Crm(); return true; },
-    shilpa: async (npc) => {
-      if (npc.slot === 0) { if (!isL(4) || has('L4:crm')) return false; await l4Crm(); return true; }
+    shilpaP: async () => { if (!isL(4) || has('L4:crm')) return false; await l4Crm(); return true; },
+    henna: async () => { if (!isL(4) || has('L4:crm')) return false; await l4Crm(); return true; },
+    shilpaN: async () => {
       if (!isL(5) || has('L5:hr')) return false;
-      await game.talk([L('shilpa', 'Before we restore any cloud access, HR needs to confirm who is who. Can you match some of your colleagues to their roles? Name labels are fair game.', 'HR Manager')]);
+      await game.talk([L('shilpaN', 'Before we restore any cloud access, HR needs to confirm who is who. Can you match some of your colleagues to their roles? Name labels are fair game.')]);
       if (await game.puzzle(() => P.matchPuzzle({ kicker: 'Level 5 · HR', title: 'Who does what at BEMEA?', lead: 'Match each colleague to their role. Tip: everyone’s role is shown on their name label.', leftTitle: 'Colleague', rightTitle: 'Role',
         pairs: ['jilna', 'sohail', 'daniel', 'supriya', 'tanver'].map((id) => ({ l: EMPLOYEES[id].name, r: EMPLOYEES[id].roles[0] })) }))) {
-        store.set('L5:hr'); await game.talk([L('shilpa', 'Perfect. Access confirmed. You know the team better than the org chart does!', 'HR Manager')]); checkL5();
+        store.set('L5:hr'); await game.talk([L('shilpaN', 'Perfect. Access confirmed. You know the team better than the org chart does!')]); checkL5();
       }
       return true;
     },
@@ -490,7 +494,7 @@ export function registerLevelInteractions(game) {
     frag(2, A.frag2, 'Pick up the cloud fragment');
     frag(3, A.frag3, 'Reach for the cloud fragment');
     I({ id: 'L5:net', pos: A.network.pos, radius: 1.8, label: () => (isL(5) && !has('L5:net') ? "Open Mubeen's network console" : null), onUse: () => talkHandlers.mubeen() });
-    I({ id: 'L5:hrterm', pos: A.hrMatch.pos, radius: 1.4, label: () => (isL(5) && !has('L5:hr') ? 'Open the HR directory' : null), onUse: () => talkHandlers.shilpa({ slot: 1 }) });
+    I({ id: 'L5:hrterm', pos: A.hrMatch.pos, radius: 1.4, label: () => (isL(5) && !has('L5:hr') ? 'Open the HR directory' : null), onUse: () => talkHandlers.shilpaN() });
     I({ id: 'egg:azure', pos: A.azureEgg.pos, radius: 2.2, label: () => 'Read the consumption alert', onUse: () => { game.egg('azure', 'Azure consumption warning: Santa’s cloud is at 9,999% of budget. Someone forgot to set a budget alert!'); } });
 
     // ---------- LEVEL 6 assets + Easter egg
@@ -606,7 +610,7 @@ export function registerLevelInteractions(game) {
   }
   async function l4Crm() {
     if (!has('L4:arslan')) return game.talk([L('muteeb', 'Arslan is coordinating the recovery. Talk to him at the dashboard first.')]);
-    await game.talk([L('muteeb', 'Santa’s CRM is corrupted. Every customer is attached to the wrong solution!'), L('shilpa', 'Let’s match each customer to the solution that actually solves their problem.', 'CRM Functional Consultant')]);
+    await game.talk([L('muteeb', 'Santa’s CRM is corrupted. Every customer is attached to the wrong solution!'), L('shilpaP', 'Let’s match each customer to the solution that actually solves their problem.'), L('henna', 'Sales, service and field visits all live in Dynamics 365. Get the matches right and Santa’s customers will feel it.')]);
     const ok = await game.puzzle(() => P.matchPuzzle({ kicker: 'Level 4 · Dynamics 365 Customer Engagement', title: 'Match customers to their needs', lead: 'Fictional customers, real headaches.', leftTitle: 'Customer problem', rightTitle: 'Solution',
       pairs: [
         { l: 'Rudolph Logistics', ls: 'Deliveries keep arriving late', r: 'Route optimisation' },

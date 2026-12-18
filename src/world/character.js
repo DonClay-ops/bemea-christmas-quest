@@ -23,16 +23,27 @@ const G = {
 };
 
 export function labelSprite(name, role) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
-  g.fillStyle = 'rgba(10,18,36,0.78)'; roundRect(g, 6, 6, 500, 148, 30); g.fill();
-  g.strokeStyle = 'rgba(255,211,107,0.9)'; g.lineWidth = 4; roundRect(g, 6, 6, 500, 148, 30); g.stroke();
+  // Long roles wrap onto two lines (split at the comma or space nearest the middle)
+  const m = document.createElement('canvas').getContext('2d');
+  let fs = 32, lines = [role];
+  const fits = (ls, f) => { m.font = `${f}px Segoe UI, Arial, sans-serif`; return ls.every((l) => m.measureText(l).width <= 470); };
+  while (!fits(lines, fs) && fs > 24) fs -= 2;
+  if (!fits(lines, fs)) {
+    const cuts = [...role.matchAll(/, | /g)].map((x) => ({ i: x.index, len: x[0].length, comma: x[0] === ', ' }));
+    const mid = role.length / 2, best = cuts.sort((a, b) => (Math.abs(a.i - mid) - (a.comma ? 8 : 0)) - (Math.abs(b.i - mid) - (b.comma ? 8 : 0)))[0];
+    lines = best ? [role.slice(0, best.i + (best.comma ? 1 : 0)), role.slice(best.i + best.len)] : [role];
+    fs = 30; while (!fits(lines, fs) && fs > 16) fs -= 2;
+  }
+  const H = lines.length > 1 ? 196 : 160;
+  const c = document.createElement('canvas'); c.width = 512; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(10,18,36,0.78)'; roundRect(g, 6, 6, 500, H - 12, 30); g.fill();
+  g.strokeStyle = 'rgba(255,211,107,0.9)'; g.lineWidth = 4; roundRect(g, 6, 6, 500, H - 12, 30); g.stroke();
   g.fillStyle = '#ffffff'; g.font = 'bold 56px Segoe UI, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(name, 256, 72);
-  g.fillStyle = '#ffd36b'; let fs = 32; g.font = `${fs}px Segoe UI, Arial, sans-serif`;
-  while (g.measureText(role).width > 470 && fs > 18) { fs -= 2; g.font = `${fs}px Segoe UI, Arial, sans-serif`; }
-  g.fillText(role, 256, 122);
+  g.fillStyle = '#ffd36b'; g.font = `${fs}px Segoe UI, Arial, sans-serif`;
+  lines.forEach((l, i) => g.fillText(l, 256, 120 + i * (fs + 8)));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: true, transparent: true }));
-  s.scale.set(1.1, 0.34, 1); s.renderOrder = 5;
+  s.scale.set(1.1, 0.34 * H / 160, 1); s.renderOrder = 5;
   return s;
 }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }

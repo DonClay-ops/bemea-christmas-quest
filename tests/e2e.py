@@ -55,7 +55,7 @@ LEVEL_SCRIPTS = {
     2: ['npc:altaf', 'npc:sohail', 'L2:ledger', 'L2:sticky', 'L2:vault'],
     3: ['npc:zeshan', 'npc:daniel', 'L3:warehouse'],
     4: ['npc:arslan', 'npc:tanver', 'npc:supriya', 'npc:muteeb', 'L4:dash'],
-    5: ['npc:swetha', 'L5:frag1', 'L5:frag2', 'L5:frag3', 'npc:shilpa:1', 'npc:mubeen'],
+    5: ['npc:swetha', 'L5:frag1', 'L5:frag2', 'L5:frag3', 'npc:shilpaN', 'npc:mubeen'],
     6: ['npc:clay', 'L6:asset1', 'L6:asset2', 'L6:asset3', 'npc:angel', 'npc:fazil', 'npc:tasneem', 'npc:fafroune'],
     7: ['L7:panel', 'L7:sym:snowflake', 'L7:sym:star', 'L7:sym:bell', 'L7:sym:tree', 'L7:panel', 'L7:lift'],
     8: ['npc:sairam', 'L8:doc1', 'L8:doc2', 'L8:doc3', 'npc:akhil', 'npc:zakir', 'npc:jawad'],
@@ -115,7 +115,7 @@ def main():
             bad = []
             for npc in ['jilna','altaf','sohail','zeshan','daniel','tanver','supriya','shilpa:0','muteeb','arslan','shilpa:1','swetha','mubeen','clay','fafroune','angel','tasneem','fazil']:
                 if pg.evaluate(f"__drive('npc:{npc}')") != 'ok': bad.append(npc)
-            check('All 18 Office 903 character placements respond to interaction (17 people; Shilpa has 2 role placements)', not bad, str(bad))
+            check('All 19 Office 903 colleagues respond to interaction', not bad, str(bad))
             for fn in ['mapModal', 'inventoryModal', 'pauseMenu', 'settingsModal', 'howToPlay']:
                 pg.evaluate(f"__game.{fn}()"); time.sleep(0.3)
                 ok = pg.evaluate("!document.querySelector('#modal').classList.contains('hidden')")

@@ -108,7 +108,7 @@ button { font: inherit; }
 .pick.locked { opacity: .55; cursor: default; }
 .pick .big { font-size: 1.6em; display: block; }
 .pick small { color: var(--muted); display: block; margin-top: 3px; }
-select, input[type=text], input[type=number] { background: #0a1430; color: var(--ink); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 9px 10px; font: inherit; width: 100%; }
+select, input[type=text], input[type=number], input[type=password] { background: #0a1430; color: var(--ink); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 9px 10px; font: inherit; width: 100%; }
 select:focus, input:focus { outline: 2px solid var(--gold); }
 label.field { display: block; margin-bottom: 10px; } label.field span { display: block; font-size: .85em; color: var(--muted); margin-bottom: 4px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -343,3 +343,31 @@ body.reduced .brand-arcs i, body.reduced .load-logo, body.reduced .menu-logo { a
 .mg-xclue:hover { background: rgba(255,255,255,.07); }
 .mg-xclue.on { background: rgba(0,164,238,.22); }
 @media (max-width: 700px) { .mg-xclues { grid-template-columns: 1fr; } .mg-head { flex-direction: column; } }
+
+/* ================================================================ main menu: how to move */
+.menu-controls { margin: 18px auto 6px; max-width: 720px; background: rgba(9,16,34,.55); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px 9px; }
+.mc-title { font-size: 11px; letter-spacing: .25em; text-transform: uppercase; color: var(--gold); font-weight: 800; margin-bottom: 8px; }
+.mc-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
+.mc-item { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink); }
+.mc-keys { display: inline-flex; gap: 3px; }
+.menu-controls kbd { min-width: 26px; height: 26px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 6px; background: linear-gradient(180deg, #2a3a63, #18233f); border: 1px solid rgba(255,255,255,.25); border-bottom-width: 3px; font: 700 12px/1 inherit; color: #fff; }
+.mc-tip { margin-top: 7px; font-size: 12px; color: var(--muted); }
+@media (max-height: 820px) { .menu-controls { margin-top: 10px; padding: 7px 12px 6px; } .mc-tip { display: none; } }
+
+/* ================================================================ name + PIN */
+.pin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pin-input { letter-spacing: .6em; font-size: 22px !important; font-weight: 800; text-align: center; }
+.save-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.save-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--ink); cursor: pointer; }
+.save-chip:hover, .save-chip:focus-visible { background: rgba(255,211,107,.14); outline: none; }
+.save-chip small { color: var(--muted); font-size: 11px; }
+@media (max-width: 560px) { .pin-row { grid-template-columns: 1fr; } }
+div.field { margin-bottom: 10px; } div.field > span { display: block; font-size: .85em; color: var(--muted); }
+.mg-xbank { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mg-xbank-t { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 800; margin-right: 4px; }
+.mg-xword { padding: 4px 10px; border-radius: 999px; background: rgba(255,185,0,.16); border: 1px solid rgba(255,185,0,.5); font-weight: 800; letter-spacing: .08em; font-size: 13px; }
+.mg-xword.used { opacity: .45; text-decoration: line-through; background: rgba(128,186,0,.2); border-color: rgba(128,186,0,.6); }
+.mg-xcell.good { background: #d8f2b0; }
+.mg-xcell.good.act { background: #FFB900; }
+.mg-xclue.done { color: #9fd45a; }
+.mg-xclue.done::after { content: ' ✓'; }

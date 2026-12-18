@@ -23,8 +23,8 @@ import { LEVELS, levelDef, registerLevelInteractions, applyWorldState, NOVA } fr
 import { say, toast, cineStart, cineCaption, cineEnd, flash, dialogueOpen, modalOpen } from '../ui/ui.js';
 
 const NPC_PLACEMENTS = {
-  '903': [['jilna', 'jilna'], ['altaf', 'altaf'], ['sohail', 'sohail'], ['zeshan', 'zeshan'], ['daniel', 'daniel'], ['tanver', 'tanver'], ['supriya', 'supriya'], ['shilpa', 'shilpaCRM', 0], ['muteeb', 'muteeb'], ['arslan', 'arslan'],
-    ['shilpa', 'shilpaHR', 1], ['swetha', 'swetha'], ['mubeen', 'mubeen'], ['clay', 'clay'], ['fafroune', 'fafroune'], ['angel', 'angel'], ['tasneem', 'tasneem'], ['fazil', 'fazil']],
+  '903': [['jilna', 'jilna'], ['altaf', 'altaf'], ['sohail', 'sohail'], ['zeshan', 'zeshan'], ['daniel', 'daniel'], ['tanver', 'tanver'], ['supriya', 'supriya'], ['shilpaP', 'shilpaCRM'], ['henna', 'henna'], ['muteeb', 'muteeb'], ['arslan', 'arslan'],
+    ['shilpaN', 'shilpaHR'], ['swetha', 'swetha'], ['mubeen', 'mubeen'], ['clay', 'clay'], ['fafroune', 'fafroune'], ['angel', 'angel'], ['tasneem', 'tasneem'], ['fazil', 'fazil']],
   '207': [['claire', 'claire'], ['sairam', 'sairam'], ['akhil', 'akhil'], ['mir', 'mir'], ['zakir', 'zakir'], ['jawad', 'jawad'], ['umair', 'umair']],
 };
 const QUALITY = {

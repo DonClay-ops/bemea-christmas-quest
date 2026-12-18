@@ -10,12 +10,9 @@ export const EMPLOYEES = {
   zeshan:   { name: 'Zeshan',   roles: ['SCM Functional Consultant, F&O'], office: '903' },
   tanver:   { name: 'Tanver',   roles: ['Technical Consultant, F&O'], office: '903' },
   daniel:   { name: 'Daniel',   roles: ['SCM WMS Functional Consultant, F&O'], office: '903' },
-  supriya:  { name: 'Supriya',  roles: ['E-Invoicing Functional Consultant'], office: '903' },
-  // DATA NOTE: Shilpa appears in both the CRM and HR listings supplied for this project.
-  // This is kept as ONE record with two role references and two placements until confirmed.
-  shilpa:   { name: 'Shilpa',   roles: ['CRM Functional Consultant', 'HR Manager'], office: '903',
-              identityNote: 'Listed under both CRM and HR. Confirm whether this is one person or two, then edit this record.' },
-  muteeb:   { name: 'Muteeb',   roles: ['Head of CRM Team'], office: '903' },
+  supriya:  { name: 'Supriya',  roles: ['UAE E-Invoicing Expert'], office: '903' },
+  shilpaP:  { name: 'Shilpa P', roles: ['Senior Functional Consultant, Dynamics CRM & Power Platform'], office: '903' },
+  muteeb:   { name: 'Muteeb',   roles: ['Head of D365 CRM & Power Platform'], office: '903' },
   arslan:   { name: 'Arslan',   roles: ['F&O Functional Consultant'], office: '903' },
   swetha:   { name: 'Swetha',   roles: ['Cloud Specialist'], office: '903' },
   mubeen:   { name: 'Mubeen',   roles: ['Cloud Specialist'], office: '903' },
@@ -26,11 +23,14 @@ export const EMPLOYEES = {
   fazil:    { name: 'Fazil',    roles: ['Business Development Manager'], office: '903' },
   claire:   { name: 'Claire',   roles: ['Head of Delivery, HR ISV'], office: '207' },
   sairam:   { name: 'Sairam',   roles: ['Head of Delivery, Business Central'], office: '207' },
-  akhil:    { name: 'Akhil',    roles: ['Business Central Functional Consultant'], office: '207' },
+  akhil:    { name: 'Akhil',    roles: ['Property Management Functional Consultant, Business Central'], office: '207' },
   mir:      { name: 'Mir',      roles: ['HRMS ISV Functional Consultant'], office: '207' },
   zakir:    { name: 'Zakir',    roles: ['Business Central Functional Consultant'], office: '207' },
   jawad:    { name: 'Jawad',    roles: ['Business Central Functional Consultant'], office: '207' },
   umair:    { name: 'Umair',    roles: ['Head of Legal and Finance'], office: '207' },
+  // Added after the first release (appended so existing colleagues keep their placeholder looks)
+  shilpaN:  { name: 'Shilpa N', roles: ['HR Manager'], office: '903' },
+  henna:    { name: 'Henna',    roles: ['Senior Functional Consultant, D365 Sales, Customer Insights, Customer Service & Field Service'], office: '903' },
 };
 
 // Neutral placeholder palettes (cycled by list order, not by name)
