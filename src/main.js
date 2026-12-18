@@ -54,7 +54,25 @@ async function boot() {
 }
 
 // ======================================================================== main menu
+// Live top-5 panel on the landing page (refreshes while the menu is open)
+let menuBoardTimer = 0;
+async function refreshMenuBoard() {
+  const list = $('#mb-list'), note = $('#mb-note'); if (!list) return;
+  let res; try { res = await LB.fetchBoard('champion'); } catch { res = { demo: true, rows: [] }; }
+  list.innerHTML = '';
+  const rows = res.rows.slice(0, 5);
+  if (!rows.length) list.append(h('li', { class: 'mb-empty' }, 'No finishers yet. Be the first!'));
+  rows.forEach((r, i) => list.append(h('li', { class: 'mb-row' + (i < 3 ? ' top' + (i + 1) : '') },
+    h('span', { class: 'mb-rank' }, ['🥇', '🥈', '🥉'][i] || String(i + 1)), h('span', { class: 'mb-name' }, r.name),
+    h('span', { class: 'mb-score' }, r.score.toLocaleString('en-US')), h('span', { class: 'mb-time' }, formatTime(r.seconds)))));
+  note.textContent = res.demo ? 'Demo board: scores on this computer only' : 'Live: the whole BEMEA team';
+  note.classList.toggle('live', !res.demo);
+  clearTimeout(menuBoardTimer);
+  menuBoardTimer = setTimeout(() => { if (game.mode === 'menu') refreshMenuBoard(); }, 30000);
+}
+
 function showMenu() {
+  refreshMenuBoard();
   game.mode = 'menu'; game.cineCam = false; game.fireworks = false;
   hide('#hud'); hide('#finale'); hide('#resume'); show('#menu');
   $('#btn-continue').disabled = !store.hasSave() && !LB.backendConfigured;
