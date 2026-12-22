@@ -4,6 +4,11 @@ import { logo } from '../brand/brand.js';
 import gsap from 'gsap';
 import { tex } from './textures.js';
 
+export function starGeometry(r) {
+  const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, d = i % 2 ? r * 0.45 : r; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); } sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: r * 0.12, bevelEnabled: true, bevelThickness: r * 0.14, bevelSize: r * 0.1, bevelSegments: 2 }); g.center(); return g;
+}
+
 const giftMats = {};
 export function giftMesh(s = 0.3, kind = 'giftRed') {
   giftMats[kind] ??= new THREE.MeshStandardMaterial({ map: tex(kind), roughness: 0.55 });

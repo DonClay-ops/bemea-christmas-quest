@@ -9,24 +9,26 @@ const M = (o) => new THREE.MeshStandardMaterial(o);
 export function makeMaterials() {
   const fabric = tex('fabric');
   return {
-    carpet: M({ map: tex('carpet'), roughness: 0.95 }),
-    wood: M({ map: tex('wood'), roughness: 0.55 }),
-    marble: M({ map: tex('marble'), roughness: 0.18, metalness: 0.05 }),
+    carpet: M({ map: tex('carpet'), bumpMap: tex('carpet'), bumpScale: 1.6, roughness: 0.95 }),
+    wood: M({ map: tex('wood'), bumpMap: tex('wood'), bumpScale: 0.6, roughness: 0.5 }),
+    marble: M({ map: tex('marble'), color: '#d3ccc4', roughness: 0.18, metalness: 0.05 }),
     ceiling: M({ map: tex('ceiling'), roughness: 0.9 }),
     wall: M({ map: tex('wall'), roughness: 0.85 }),
     accent: M({ color: '#0f2f5c', roughness: 0.6 }),
     accent2: M({ color: '#8a1c2b', roughness: 0.6 }),
     deskTop: M({ color: '#f4f4f2', roughness: 0.35 }),
-    deskWood: M({ map: tex('wood'), color: '#d9c2a0', roughness: 0.5 }),
+    deskWood: M({ map: tex('wood'), bumpMap: tex('wood'), bumpScale: 0.5, color: '#d9c2a0', roughness: 0.5 }),
     metal: M({ color: '#2b2f36', roughness: 0.35, metalness: 0.8 }),
     chrome: M({ color: '#c9ced6', roughness: 0.15, metalness: 1 }),
-    chair: M({ map: fabric, color: '#2a2e38', roughness: 0.9 }),
-    sofa: M({ map: fabric, color: '#2f5d62', roughness: 0.9 }),
+    chair: M({ map: fabric, bumpMap: fabric, bumpScale: 1.2, color: '#2a2e38', roughness: 0.9 }),
+    sofa: M({ map: fabric, bumpMap: fabric, bumpScale: 1.2, color: '#2f5d62', roughness: 0.9 }),
     bezel: M({ color: '#111216', roughness: 0.4, metalness: 0.4 }),
     glass: new THREE.MeshStandardMaterial({ color: '#cfe8ff', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, depthWrite: false }),
     frame: M({ color: '#1a1c20', roughness: 0.4, metalness: 0.7 }),
-    leaf: M({ color: '#2f6b35', roughness: 0.8 }),
-    pine: M({ color: '#16432a', roughness: 0.85 }),
+    leaf: M({ color: '#3c7d3f', roughness: 0.55, side: THREE.DoubleSide }),
+    pine: M({ color: '#1f5a34', roughness: 0.8, side: THREE.DoubleSide }),
+    pineDark: M({ color: '#0d2b19', roughness: 0.95 }),
+    baubleRed: M({ color: '#c4142c', roughness: 0.18, metalness: 0.55 }), baubleGold: M({ color: '#f0b93a', roughness: 0.2, metalness: 0.85 }), baubleBlue: M({ color: '#1b86d6', roughness: 0.18, metalness: 0.55 }), baubleSilver: M({ color: '#e6ebf2', roughness: 0.15, metalness: 0.8 }),
     pot: M({ color: '#e5ddd0', roughness: 0.6 }),
     cabinet: M({ color: '#9aa1ab', roughness: 0.5, metalness: 0.3 }),
     paper: M({ color: '#fbfaf5', roughness: 0.9 }),
@@ -48,7 +50,22 @@ export function makeMaterials() {
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 16);
 const CONE = new THREE.ConeGeometry(1, 1, 18);
-const SPH = new THREE.SphereGeometry(1, 16, 12);
+const SPH = new THREE.SphereGeometry(1, 16, 12), BALL = new THREE.SphereGeometry(1, 10, 7);
+// Flat foliage built from triangles: [x, y, z] points with a uv so it batches with the other shapes
+function foliage(tris) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(2), 3)); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(tris.length * 6), 2)); return g;
+}
+// one fir bough along +Z: a stem with needle clusters that shorten and droop towards the tip
+const BOUGH = foliage((() => {
+  const t = [];
+  for (let k = 0; k < 7; k++) { const z = 0.2 + k * 0.115, w = 0.25 * (1 - k * 0.095), dy = -0.05 * z * z; for (const s of [-1, 1]) { t.push([[0, dy + 0.02, z - 0.07], [s * w, dy - 0.05, z + 0.12], [0, dy + 0.02, z + 0.06]]); t.push([[0, dy, z - 0.05], [s * w * 0.55, dy + 0.075, z + 0.13], [0, dy, z + 0.04]]); } }
+  t.push([[-0.05, -0.05, 0.88], [0, -0.07, 1.02], [0.05, -0.05, 0.88]]); return t;
+})());
+const LEAF = foliage((() => {
+  const t = [], p = (k) => { const u = k / 6, w = 0.055 * Math.sin(Math.PI * Math.min(0.97, u * 0.85 + 0.12)); return [[-w, u - 0.35 * u ** 3, 0.55 * u ** 2.2], [w, u - 0.35 * u ** 3, 0.55 * u ** 2.2]]; };
+  for (let k = 0; k < 6; k++) { const [a, b] = p(k), [c, d] = p(k + 1); t.push([a, b, d], [a, d, c]); } return t;
+})());
 
 export class Kit {
   constructor(scene, materials) {
@@ -122,8 +139,8 @@ export class Kit {
       if (!merged) continue;
       const mat = this.m[key];
       const mesh = new THREE.Mesh(merged, mat);
-      mesh.castShadow = shadows && key !== 'glass' && key !== 'carpet' && key !== 'ceiling';
-      mesh.receiveShadow = shadows && key !== 'glass';
+      mesh.castShadow = !['glass', 'carpet', 'ceiling', 'lightPanel', 'rug'].includes(key);
+      mesh.receiveShadow = key !== 'glass';
       mesh.matrixAutoUpdate = false; mesh.updateMatrix();
       mesh.name = 'batch:' + key;
       this.root.add(mesh);
@@ -205,7 +222,11 @@ export class Kit {
   plant(x, z, s = 1) {
     this.push(x, z);
     this.cyl(0.22 * s, 0.45 * s, 0, 0.225 * s, 0, 'pot', { collide: true, rTop: 1.15 });
-    for (let i = 0; i < 7; i++) { const a = i * 0.9; this.sphere(0.2 * s, Math.cos(a) * 0.12 * s, (0.6 + (i % 3) * 0.18) * s, Math.sin(a) * 0.12 * s, 'leaf', 1.4); }
+    this.cyl(0.205 * s, 0.02 * s, 0, 0.44 * s, 0, 'dark');
+    for (let i = 0; i < 26; i++) { // arching blades, longer and flatter towards the outside
+      const a = i * 2.39996, o = i / 26, l = (0.95 - o * 0.25 + (i % 3) * 0.08) * s;
+      this._add(LEAF, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * 0.05 * s, 0.43 * s, Math.sin(a) * 0.05 * s), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12 + o * 0.75, Math.PI / 2 - a, 0, 'YXZ')), new THREE.Vector3(l * 0.9, l, l)), 'leaf', false);
+    }
     this.pop();
   }
   cabinet(x, z, rot = 0, h = 1.1) {
@@ -235,11 +256,24 @@ export class Kit {
     this.box(s * 1.04, s * 0.12, s * 1.04, 0, s * 0.8, 0, kind);
     this.pop();
   }
+  // Layered boughs around a dark core, with baubles hung on the tips
+  fir({ base, top, wide, tip, rows, around, unit }) {
+    this.cone(wide * 0.33, top - base, 0, (top + base) / 2, 0, 'pineDark');
+    const balls = ['baubleRed', 'baubleGold', 'baubleBlue', 'baubleSilver']; let n = 0;
+    for (let r = 0; r < rows; r++) {
+      const f = r / (rows - 1), y = base + f * (top - base), len = wide * (1 - f) + tip * f, cnt = Math.round(around * (1 - f * 0.52));
+      for (let i = 0; i < cnt; i++) {
+        const j = Math.sin(r * 12.9 + i * 78.2) * 0.5, a = ((i + (r % 2) * 0.5) / cnt) * Math.PI * 2 + j * 0.12, L = len * (0.93 + j * 0.16), w = Math.min(L, 0.62 * unit), pitch = 0.36 - f * 0.55;
+        this._add(BOUGH, new THREE.Matrix4().compose(new THREE.Vector3(0, y, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch + j * 0.1, a, j * 0.25, 'YXZ')), new THREE.Vector3(w, L * 0.8, L)), 'pine', false);
+        if ((i + r * 2) % 4 === 0 && r < rows - 1) { const d = L * 0.9; const b = (0.05 - f * 0.012) * unit; this._add(BALL, new THREE.Matrix4().makeScale(b, b, b).setPosition(Math.sin(a) * d, y - Math.sin(pitch) * d - 0.05 * unit, Math.cos(a) * d), balls[n++ % 4], false); }
+      }
+    }
+  }
   christmasTree(x, z, s = 1) {
     this.push(x, z);
     this.cyl(0.35 * s, 0.4 * s, 0, 0.2 * s, 0, 'red', { collide: true });
     this.cyl(0.08 * s, 0.4 * s, 0, 0.5 * s, 0, 'deskWood');
-    for (let i = 0; i < 4; i++) this.cone((1.1 - i * 0.22) * s, (0.9 - i * 0.08) * s, 0, (0.95 + i * 0.5) * s, 0, 'pine');
+    this.fir({ base: 0.72 * s, top: 2.64 * s, wide: 1.25 * s, tip: 0.2 * s, rows: 13, around: 21, unit: s });
     ['giftRed', 'giftGreen', 'giftBlue', 'giftGold'].forEach((k, i) => this.gift(Math.cos(i * 1.7) * 0.8 * s, Math.sin(i * 1.7) * 0.8 * s, (0.3 + (i % 2) * 0.1) * s, k, 0, i));
     this.pop();
     return this.worldPos(0, 0, 0);

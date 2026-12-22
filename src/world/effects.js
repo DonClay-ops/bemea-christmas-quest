@@ -166,7 +166,7 @@ export function makeFairyLights(paths, perMeter = 4) {
     mesh: inst,
     setFlicker(v) { flicker = v; },
     update(dt, t, magic) {
-      brightness = 0.6 + magic * 2.2;
+      brightness = 1.5 + magic * 1.6;
       for (let i = 0; i < pts.length; i++) {
         let k = brightness * (0.6 + 0.4 * Math.sin(t * 2 + i * 0.7));
         if (flicker > 0 && Math.random() < flicker) k *= 0.1;

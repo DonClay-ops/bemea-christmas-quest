@@ -66,6 +66,7 @@ class AudioEngine {
     if (!this.ctx) return;
     switch (name) {
       case 'step': this.noise(0.08, { vol: 0.12, freq: 300 + Math.random() * 120, q: 0.8, type: 'lowpass' }); break;
+      case 'stepHard': this.noise(0.045, { vol: 0.1, freq: 1500 + Math.random() * 500, q: 1.2 }); this.noise(0.09, { vol: 0.1, freq: 240, type: 'lowpass' }); break;
       case 'click': this.tone(1200, 0.05, { type: 'square', vol: 0.05 }); break;
       case 'type': this.tone(1800 + Math.random() * 400, 0.02, { type: 'square', vol: 0.02 }); break;
       case 'talk': this.tone(520 + Math.random() * 80, 0.08, { type: 'triangle', vol: 0.05 }); break;

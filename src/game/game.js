@@ -3,21 +3,21 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { store } from '../core/store.js';
 import { audio } from '../core/audio.js';
 import { computeScore } from '../core/scoring.js';
-import { EMPLOYEES } from '../config/employees.js';
+import { EMPLOYEES, HELPERS } from '../config/employees.js';
 import { makeMaterials, clearScreenCache, sharedScreen } from '../world/kit.js';
 import { ScreenTexture, SCREENS } from '../world/textures.js';
 import { buildOffice903 } from '../world/office903.js';
 import { buildOffice207 } from '../world/office207.js';
 import { makeSky, makeSkyline, makeNova, Bursts, makeBeacon, makeKeyMesh, KEY_DEFS, dotTexture } from '../world/effects.js';
 import { ARC_COLORS, BRAND } from '../brand/brand.js';
-import { Character } from '../world/character.js';
+import { Character, Walker } from '../world/character.js';
+import { ScenePass } from '../world/postfx.js';
 import { Player } from './player.js';
 import { LEVELS, levelDef, registerLevelInteractions, applyWorldState, NOVA } from './levels.js';
 import { say, toast, cineStart, cineCaption, cineEnd, flash, dialogueOpen, modalOpen } from '../ui/ui.js';
@@ -27,11 +27,18 @@ const NPC_PLACEMENTS = {
     ['shilpaN', 'shilpaHR'], ['swetha', 'swetha'], ['mubeen', 'mubeen'], ['clay', 'clay'], ['fafroune', 'fafroune'], ['angel', 'angel'], ['tasneem', 'tasneem'], ['fazil', 'fazil']],
   '207': [['claire', 'claire'], ['sairam', 'sairam'], ['akhil', 'akhil'], ['mir', 'mir'], ['zakir', 'zakir'], ['jawad', 'jawad'], ['umair', 'umair']],
 };
+const LADDER = [['high', 1], ['medium', 1], ['medium', 0.8], ['medium', 0.67], ['low', 1]];
 const QUALITY = {
-  low: { pr: 1, bloom: false, shadows: false },
-  medium: { pr: 1.25, bloom: true, shadows: false },
-  high: { pr: 2, bloom: true, shadows: true },
+  low: { pr: 1, bloom: false, shadows: 0 },                                         // direct render, for very old PCs
+  medium: { pr: 1, bloom: true, shadows: 1024, ao: true, reflect: true, every: 3, aa: 2 },   // integrated graphics
+  high: { pr: 1.75, bloom: true, shadows: 2048, ao: true, reflect: true, every: 1, aa: 4 },  // graphics card
 };
+// Workshop helpers on their rounds: closed loops kept clear of furniture
+const WALKERS = {
+  '903': [['tinsel', [[-2.9, 6.2], [2.7, 6.2], [2.9, 1.6], [-2.6, 1.5]]], ['pepper', [[-13.4, 5.4], [-13.4, -2.6], [-9.6, -2.6], [-9.6, 4.6]]]],
+  '207': [['nutmeg', [[-4.4, 4.4], [4.4, 4.4], [4.4, 0.8], [-4.4, 0.8]]]],
+};
+const POLISHED = { '903': [[-8, 8, 0, 10], [-8, 8, -12, 0]], '207': [[-5, 5, 6, 12]] };
 
 export class Game {
   constructor(canvas) {
@@ -44,26 +51,27 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog('#0a1022', 60, 420);
-    this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 900);
+    this.camera = new THREE.PerspectiveCamera(70, 1, 0.08, 900);
     this.materials = makeMaterials();
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.4;
+    this.scene.environmentIntensity = 0.34;
 
     // lights
-    this.hemi = new THREE.HemisphereLight('#dfe8ff', '#3a3226', 0.75); this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight('#ffd2a0', 1.2); this.sun.position.set(30, 40, 20);
-    this.sun.shadow.mapSize.set(2048, 2048); Object.assign(this.sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, near: 1, far: 120 });
-    this.sun.shadow.bias = -0.0005; this.sun.shadow.radius = 4;
+    this.hemi = new THREE.HemisphereLight('#dfe8ff', '#5a4a3a', 0.6); this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight('#ffe3c4', 1.5); this.sun.position.set(30, 40, 20);
+    this.sun.shadow.mapSize.set(2048, 2048); Object.assign(this.sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 });
+    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.02; this.sun.shadow.radius = 5; this.sun.shadow.intensity = 0.8;
+    this.renderer.shadowMap.autoUpdate = false; this._shadowN = 0;
     this.scene.add(this.sun, this.sun.target);
-    this.ambient = new THREE.AmbientLight('#ffffff', 0.25); this.scene.add(this.ambient);
+    this.ambient = new THREE.AmbientLight('#ffffff', 0.08); this.scene.add(this.ambient);
 
     this.sky = makeSky(); this.scene.add(this.sky.mesh);
     this.nova = makeNova(); this.scene.add(this.nova.group);
     this.bursts = new Bursts(this.scene, 4000);
     this.beacon = makeBeacon(); this.scene.add(this.beacon.group);
     this.focusRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(), color: '#ffd36b', transparent: true, depthTest: false, blending: THREE.AdditiveBlending }));
-    this.focusRing.scale.setScalar(0.35); this.focusRing.visible = false; this.focusRing.renderOrder = 20; this.scene.add(this.focusRing);
+    this.focusRing.scale.setScalar(0.26); this.focusRing.visible = false; this.focusRing.renderOrder = 20; this.scene.add(this.focusRing);
 
     this.player = new Player(this.camera, canvas);
     this.interacts = []; this.zones = []; this.npcs = []; this.fx = []; this.globalFx = [];
@@ -72,7 +80,9 @@ export class Game {
     this._saveT = 0; this._hudT = 0; this._novaJokeT = 150;
 
     this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.renderTarget1.depthBuffer = this.composer.renderTarget2.depthBuffer = false;
+    this.scenePass = new ScenePass(this.scene, this.camera); this.composer.addPass(this.scenePass);
+    this.walkers = []; this.dof = 0; this.focusDist = 3; this.speaker = null;
     this.bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.5, 0.45, 1.05);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -83,16 +93,19 @@ export class Game {
     this.softwareGL = soft;
     this.applyQuality(store.settings.graphics === 'auto' ? (soft ? 'low' : 'medium') : store.settings.graphics);
     addEventListener('resize', () => this.resize()); this.resize();
-    this.fpsSamples = []; this.autoTuned = store.settings.graphics !== 'auto';
+    this.fpsSamples = []; this.tuneStep = this.quality === 'low' ? 4 : 1; this.tunedDown = false; this.autoTuned = store.settings.graphics !== 'auto';
   }
 
   // ------------------------------------------------------------ quality & sizing
-  applyQuality(q) {
-    this.quality = q; const Q = QUALITY[q];
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr));
+  // scale < 1 draws the 3D view at a lower resolution (text and menus stay sharp)
+  applyQuality(q, scale = 1) {
+    this.quality = q; this.renderScale = scale; const Q = QUALITY[q];
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, Q.pr) * scale); this.scenePass.setSamples(Q.aa || 0);
     this.bloom.enabled = Q.bloom;
-    if (this.renderer.shadowMap.enabled !== Q.shadows) {
-      this.renderer.shadowMap.enabled = Q.shadows; this.sun.castShadow = Q.shadows;
+    this.scenePass.ao = !!Q.ao; this.scenePass.reflect = !!Q.reflect; this.shadowEvery = Q.every || 1;
+    if (Q.shadows && this.sun.shadow.mapSize.x !== Q.shadows) { this.sun.shadow.mapSize.set(Q.shadows, Q.shadows); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
+    if (this.renderer.shadowMap.enabled !== !!Q.shadows) {
+      this.renderer.shadowMap.enabled = !!Q.shadows; this.sun.castShadow = !!Q.shadows;
       this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
     }
     this.resize();
@@ -100,12 +113,13 @@ export class Game {
   resize() {
     const w = innerWidth, h = innerHeight;
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h, false); this.composer.setSize(w, h);
-    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h);
+    if (this.quality !== 'high') this.bloom.setSize(w / 2, h / 2); // the glow is blurred anyway
   }
 
   // ------------------------------------------------------------ office loading
   loadOffice(name) {
+    this.npcs.forEach((n) => n.char.dispose()); this.walkers.forEach((w) => w.char.dispose()); this.speaker = null;
     if (this.world) { this.world.kit.dispose(); clearScreenCache(); this.scene.remove(this.skyline.group); }
     this.interacts = []; this.zones = []; this.npcs = []; this.animatedScreens.clear(); this.cloud = null;
     this.office = name;
@@ -120,12 +134,15 @@ export class Game {
       const rec = EMPLOYEES[id], a = this.A[anchorKey];
       const roleText = rec.roles[roleIdx] ?? rec.roles[0];
       const ch = new Character(rec, roleText, { seated: !!a.seated });
-      ch.group.position.copy(a.pos); ch.group.rotation.y = a.rot || 0;
+      ch.group.position.copy(a.pos); ch.group.rotation.y = (a.rot || 0) + (a.seated ? Math.PI : 0); // seated colleagues work at their desk and turn round to visitors
       this.world.kit.root.add(ch.group);
       this.npcs.push({ record: rec, slot: roleIdx, roleText, char: ch, group: ch.group, anchorKey });
       if (!a.seated) this.world.kit.wallCollider(a.pos.x - 0.25, a.pos.x + 0.25, a.pos.z - 0.25, a.pos.z + 0.25, 'npc');
     }
-    this.world.kit.finalize(this.quality === 'high');
+    this.walkers = WALKERS[name].map(([id, path]) => { const w = new Walker(HELPERS[id], 'Workshop Helper', path); this.world.kit.root.add(w.group); return w; });
+    this.world.kit.finalize();
+    this.scenePass.setFloors(POLISHED[name]);
+    this.player.surface = (x, z) => (POLISHED[name].some(([a, b, c, d]) => x > a && x < b && z > c && z < d) ? 'hard' : 'soft');
     this.player.setColliders(this.world.kit.colliders);
     this.nova.group.visible = false;
     // animated shared screens
@@ -166,8 +183,8 @@ export class Game {
   async talk(lines) {
     const prev = this.mode; this.mode = 'dialogue';
     const chars = new Map(this.npcs.map((n) => [n.record.id, n.char]));
-    lines.forEach((l) => { const c = chars.get(l.npc); if (c) { l.onShow = () => c.setState('talk'); l.onDone = () => c.setState('idle'); } else if (l.npc === 'nova') l.onShow = () => audio.play('magic'); });
-    this.ui.hud(); await say(lines);
+    lines.forEach((l) => { const c = chars.get(l.npc); if (c) { l.onShow = () => { c.setState('talk'); this.speaker = c; }; l.onDone = () => c.setState('idle'); } else if (l.npc === 'nova') l.onShow = () => { audio.play('magic'); this.speaker = null; }; });
+    this.ui.hud(); await say(lines); this.speaker = null;
     this.mode = prev === 'dialogue' ? 'play' : prev;
   }
   async puzzle(factory) {
@@ -420,11 +437,18 @@ export class Game {
       this.magic += (Math.min(1, target) - this.magic) * Math.min(1, dt * 0.6);
     }
     this.hemi.color.setHSL(0.6 + this.magic * 0.12, 0.5, 0.86);
+    this.frameCamera(dt);
     for (const f of this.fx) f.update?.(dt, t, this.magic);
     this.sky.update(dt, t, this.magic); this.nova.update(dt, t); this.beacon.update(dt, t); this.bursts.update(dt);
     // NPC animation (skip distant ones)
     const pp = this.camera.position;
-    for (const n of this.npcs) { if (n.group.position.distanceToSquared(pp) < 900) n.char.update(dt, t, pp); }
+    this._frame = (this._frame || 0) + 1;
+    this.npcs.forEach((n, i) => { // far away people animate at half rate
+      const d2 = n.group.position.distanceToSquared(pp); if (d2 > 900) return;
+      n.lag = (n.lag || 0) + dt; if (d2 > 80 && (this._frame + i) % 2) return;
+      n.char.shadow.visible = !this.renderer.shadowMap.enabled; n.char.lod(this.camera.position); n.char.focus = n.char === this.speaker; n.char.update(n.lag, t, pp); n.lag = 0;
+    });
+    for (const w of this.walkers) if (w.group.position.distanceToSquared(pp) < 900) { w.char.lod(this.camera.position); w.char.shadow.visible = !this.renderer.shadowMap.enabled; w.update(dt, t, pp); }
     // animated screens ~8 fps
     this._scrT = (this._scrT || 0) - dt;
     if (this._scrT <= 0) { this._scrT = 0.12; for (const s of this.animatedScreens) s.redraw(t); }
@@ -433,7 +457,7 @@ export class Game {
     // interaction focus
     this.focus = playing ? this.findFocus() : null;
     this.ui.prompt(this.focus?.label);
-    if (this.focus) { this.focusRing.visible = true; this.focusRing.position.copy(this.focus.p); this.focusRing.material.opacity = 0.5 + 0.3 * Math.sin(t * 6); } else this.focusRing.visible = false;
+    if (this.focus && !this.focus.it.npc) { this.focusRing.visible = true; this.focusRing.position.copy(this.focus.p); this.focusRing.material.opacity = 0.5 + 0.3 * Math.sin(t * 6); } else this.focusRing.visible = false;
     // objective beacon
     this.updateBeacon();
     // fireworks during the finale
@@ -449,13 +473,42 @@ export class Game {
     // adaptive quality
     if (!this.autoTuned && (playing || this.mode === 'menu')) {
       this.fpsSamples.push(dt);
-      if (this.fpsSamples.length > 240) {
-        const fps = this.fpsSamples.length / this.fpsSamples.reduce((a, b) => a + b, 0);
-        this.autoTuned = true;
-        if (fps < 32 && this.quality !== 'low') { this.applyQuality('low'); toast('Graphics set to Low for smoother play (Settings › Graphics).'); }
-        else if (fps > 57 && this.quality === 'medium') this.applyQuality('high');
-        this.measuredFps = Math.round(fps);
+      if (this.fpsSamples.length > 150) {
+        const n = this.fpsSamples.length - 30, fps = n / this.fpsSamples.slice(30).reduce((x, y) => x + y, 0); // skip the first frames after a change
+        this.fpsSamples = []; this.measuredFps = Math.round(fps); this.tune(fps);
       }
+    }
+  }
+  // Auto graphics: walk the ladder until the game runs smoothly, keeping the effects for as long as possible.
+  tune(fps) {
+    const at = this.tuneStep, floor = at === 3 ? 26 : 42;
+    if (at === 1 && fps > 57 && !this.tunedDown) this.tuneStep = 0;
+    else if (fps < floor && at < LADDER.length - 1) { this.tuneStep = at + 1; this.tunedDown = true; }
+    else { this.autoTuned = true; return; }
+    this.applyQuality(...LADDER[this.tuneStep]);
+    if (this.quality === 'low') { this.autoTuned = true; toast('Graphics set to Low for smoother play (Settings › Graphics).'); }
+  }
+  // Conversation framing: ease towards the speaker, tighten the lens and soften the background.
+  frameCamera(dt) {
+    const pl = this.player, still = store.settings.reducedMotion, k = 1 - Math.exp(-dt * 3.6);
+    let fov = pl.fovTo, dof = 0; const s = this.mode === 'dialogue' && !this.cineCam ? this.speaker : null;
+    if (s) {
+      const h = s.headWorld(this._hv ||= new THREE.Vector3()), dx = h.x - pl.pos.x, dz = h.z - pl.pos.z, d = Math.hypot(dx, dz);
+      if (d > 0.55 && d < 7 && !still) {
+        let dy = Math.atan2(-dx, -dz) - pl.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        pl.yaw += dy * k; pl.pitch += (Math.atan2(h.y - 0.2 - this.camera.position.y, d) - pl.pitch) * k;
+        fov = THREE.MathUtils.clamp(34 + d * 2 + 22 / Math.max(0.8, d), 40, 62); dof = 1; this.focusDist += (d - this.focusDist) * Math.min(1, dt * 6);
+      }
+    } else if (this.cineCam && this.mode === 'cinematic') fov = 60;
+    if (this.mode === 'menu') { dof = 0.5; this.focusDist = 5; }
+    this.dof += (dof - this.dof) * Math.min(1, dt * 4); this.scenePass.u.uDof.value = still ? 0 : this.dof; this.scenePass.u.uFocus.value = this.focusDist;
+    pl.fov += (fov - pl.fov) * (1 - Math.exp(-dt * 5)); if (Math.abs(this.camera.fov - pl.fov) > 0.01) { this.camera.fov = pl.fov; this.camera.updateProjectionMatrix(); }
+    this.scenePass.time = this.time;
+    // shadows follow the viewer, snapped to the shadow grid so edges do not shimmer
+    if (this.renderer.shadowMap.enabled && this._shadowN++ % this.shadowEvery === 0) {
+      const c = this.camera.position, f = this.camera.getWorldDirection(this._fd ||= new THREE.Vector3()), g = 26 / this.sun.shadow.mapSize.x * 4;
+      const x = Math.round((c.x + f.x * 7) / g) * g, z = Math.round((c.z + f.z * 7) / g) * g;
+      this.sun.target.position.set(x, 0, z); this.sun.position.set(x + 4.5, 18, z + 6); this.renderer.shadowMap.needsUpdate = true;
     }
   }
   updateBeacon() {

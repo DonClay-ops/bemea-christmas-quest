@@ -4,7 +4,7 @@ import { Kit, screenMesh } from './kit.js';
 import { makeFairyLights, makeDataStream, makeHoloPanel, makeSnow, makeMagicDust, KEY_DEFS, makeKeyMesh, makeBrandArcs } from './effects.js';
 import { ARC_COLORS } from '../brand/brand.js';
 import { ScreenTexture, SCREENS } from './textures.js';
-import { makeDrawer, signMesh, giftMesh, makeElevator, logoPanel } from './props.js';
+import { starGeometry, makeDrawer, signMesh, giftMesh, makeElevator, logoPanel } from './props.js';
 
 export const H207 = 3.0;
 export const MAP_207 = {
@@ -42,13 +42,13 @@ export function buildOffice207(scene, materials, quality) {
   k.sofa(-3.8, 8.5, Math.PI / 2, 2);
 
   // ---- Business Central zone (west)
-  screens.push(k.workstation(-11, 3.6, Math.PI, 'bc', { wood: true }));
+  screens.push(k.workstation(-11, 3.6, Math.PI, 'bc', { wood: true, chair: false }));
   A.sairam = { pos: new THREE.Vector3(-11, 0, 2.95), rot: Math.PI, seated: true };
   A.sairamDrawer = makeDrawer(k, -10.45, 0.6, 3.2, Math.PI, 'deskWood', 0.4);
   A.santaHat = { pos: new THREE.Vector3(-10.45, 0.9, 3.0) };
-  screens.push(k.workstation(-7.5, 3.6, Math.PI, 'bc'));
+  screens.push(k.workstation(-7.5, 3.6, Math.PI, 'bc', { chair: false }));
   A.akhil = { pos: new THREE.Vector3(-7.5, 0, 2.95), rot: Math.PI, seated: true };
-  screens.push(k.workstation(-11, -2.6, 0, 'bc'));
+  screens.push(k.workstation(-11, -2.6, 0, 'bc', { chair: false }));
   A.zakir = { pos: new THREE.Vector3(-11, 0, -1.95), rot: 0, seated: true };
   screens.push(k.workstation(-7.5, -2.6, 0, 'erp'));
   A.jawad = { pos: new THREE.Vector3(-6.0, 0, -1.4), rot: -Math.PI / 2 - 0.5 };
@@ -82,7 +82,7 @@ export function buildOffice207(scene, materials, quality) {
   screens.push(k.workstation(11, 3.6, Math.PI, 'hr', { wood: true }));
   A.claire = { pos: new THREE.Vector3(9.6, 0, 2.4), rot: -Math.PI * 0.8 };
   A.approval = { pos: new THREE.Vector3(11, 1.0, 3.0) };
-  screens.push(k.workstation(7.5, 3.6, Math.PI, 'hr'));
+  screens.push(k.workstation(7.5, 3.6, Math.PI, 'hr', { chair: false }));
   A.mir = { pos: new THREE.Vector3(7.5, 0, 2.95), rot: Math.PI, seated: true };
   A.hrPuzzle = { pos: new THREE.Vector3(7.5, 1.0, 3.0) };
   A.hrDocs = [
@@ -133,12 +133,12 @@ export function buildOffice207(scene, materials, quality) {
   k.push(0, -19);
   k.cyl(0.9, 0.8, 0, 0.4, 0, 'gold', { collide: true });
   k.cyl(0.25, 1.2, 0, 1.0, 0, 'deskWood');
-  for (let i = 0; i < 6; i++) k.cone(3.0 - i * 0.45, 1.8 - i * 0.12, 0, 1.9 + i * 0.85, 0, 'pine');
+  k.fir({ base: 1.5, top: 6.7, wide: 3.0, tip: 0.35, rows: 17, around: 26, unit: 2.3 });
   k.pop();
   const bigLights = makeFairyLights([Array.from({ length: 90 }, (_, i) => { const a = i * 0.5, y = 1.3 + i * 0.058, r = 2.9 * (1 - (y - 1.0) / 6.2); return new THREE.Vector3(Math.cos(a) * r, y, -19 + Math.sin(a) * r); })], 8);
   k.root.add(bigLights.mesh); fx.push(bigLights); A.bigLights = bigLights;
-  const bigStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshStandardMaterial({ color: '#ffd36b', emissive: '#ffb300', emissiveIntensity: 1.5 }));
-  bigStar.position.set(0, 7.0, -19); bigStar.scale.y = 1.3; k.root.add(bigStar); A.bigStar = bigStar;
+  const bigStar = new THREE.Mesh(starGeometry(0.5), new THREE.MeshStandardMaterial({ color: '#ffd36b', emissive: '#ffb300', emissiveIntensity: 1.5 }));
+  bigStar.position.set(0, 7.0, -19); k.root.add(bigStar); A.bigStar = bigStar;
   // floating presents
   const floaters = [];
   ['giftRed', 'giftGreen', 'giftBlue', 'giftGold', 'giftRed', 'giftGold', 'giftGreen', 'giftBlue'].forEach((kind, i) => {

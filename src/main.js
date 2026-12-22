@@ -320,7 +320,7 @@ function settingsModal() {
     b.append(row('Effects volume', ...slider('sfx', 0, 1, 0.05)));
     b.append(row('Mute all audio', check('muted')));
     const g = h('select', { 'aria-label': 'Graphics quality' }, ...['auto', 'low', 'medium', 'high'].map((q) => h('option', { value: q }, q[0].toUpperCase() + q.slice(1))));
-    g.value = s.graphics; g.addEventListener('change', () => { s.graphics = g.value; store.saveSettings(); if (g.value !== 'auto') game.applyQuality(g.value); });
+    g.value = s.graphics; g.addEventListener('change', () => { s.graphics = g.value; store.saveSettings(); if (g.value !== 'auto') { game.autoTuned = true; game.applyQuality(g.value); } });
     b.append(row('Graphics quality', g, h('span', { class: 'lead' }, game.measuredFps ? `${game.measuredFps} fps` : '')));
     b.append(row('Reduced motion', check('reducedMotion')));
     b.append(row('Objective beacon', check('beacon')));

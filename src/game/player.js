@@ -1,5 +1,6 @@
 // First-person controller: WASD + mouse look (pointer lock), arrow-key look fallback,
-// drag-to-look when pointer lock is unavailable, circle-vs-AABB collision, head bob, footsteps.
+// drag-to-look when pointer lock is unavailable, circle-vs-AABB collision, footsteps, and a body-like
+// camera: steps land with the footfalls, strafing leans, sprinting widens the view, stopping settles.
 import * as THREE from 'three';
 import { store } from '../core/store.js';
 import { audio } from '../core/audio.js';
@@ -12,7 +13,7 @@ export class Player {
     this.pos = new THREE.Vector3(); this.yaw = 0; this.pitch = 0;
     this.keys = new Set(); this.colliders = [];
     this.enabled = false; this.bob = 0; this.stepT = 0; this.dragging = false;
-    this.vel = new THREE.Vector2();
+    this.vel = new THREE.Vector2(); this.sway = 0; this.roll = 0; this.dip = 0; this.dipV = 0; this.fov = 70; this.fovTo = 70; this.breath = 0; this.surface = null;
     camera.rotation.order = 'YXZ';
     addEventListener('keydown', (e) => { if (!e.repeat) this.keys.add(e.code); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -48,7 +49,7 @@ export class Player {
       const want = fw.multiplyScalar(f).add(rt.multiplyScalar(r));
       if (want.lengthSq() > 0) want.normalize().multiplyScalar(speed);
       // smooth acceleration
-      const a = Math.min(1, dt * 12);
+      const a = 1 - Math.exp(-dt * (want.lengthSq() > 0 ? 9 : 12));
       this.vel.x += (want.x - this.vel.x) * a; this.vel.y += (want.z - this.vel.y) * a;
       const steps = Math.ceil((Math.hypot(this.vel.x, this.vel.y) * dt) / 0.1) || 1;
       for (let i = 0; i < steps; i++) {
@@ -57,16 +58,20 @@ export class Player {
       }
       const moving = Math.hypot(this.vel.x, this.vel.y) > 0.3;
       if (moving) {
-        this.bob += dt * (speed > 4 ? 13 : 9);
-        this.stepT -= dt; if (this.stepT <= 0) { audio.play('step'); this.stepT = speed > 4 ? 0.3 : 0.45; }
-      } else { this.bob *= 0.9; }
+        const was = Math.floor(this.bob / Math.PI); this.bob += dt * (3.6 + Math.hypot(this.vel.x, this.vel.y) * 1.35);
+        if (Math.floor(this.bob / Math.PI) !== was) { audio.play(this.surface?.(this.pos.x, this.pos.z) === 'hard' ? 'stepHard' : 'step'); this.dipV -= speed > 4 ? 0.22 : 0.12; }
+      }
     } else { this.vel.set(0, 0); }
+    const v = Math.hypot(this.vel.x, this.vel.y), e = 1 - Math.exp(-dt * 8), side = this.vel.x * Math.cos(this.yaw) - this.vel.y * Math.sin(this.yaw);
+    this.sway += (Math.min(1, v / 3) - this.sway) * e; this.roll += (-side * 0.0045 - this.roll) * e; this.breath += dt;
+    this.dipV += (-this.dip * 160 - this.dipV * 17) * dt; this.dip += this.dipV * dt;
+    this.fovTo = 70 + (store.settings.reducedMotion ? 0 : THREE.MathUtils.clamp((v - 3.2) * 3.4, 0, 7));
     this.apply();
   }
   apply() {
-    const bobAmt = store.settings.reducedMotion ? 0 : 0.035;
-    this.camera.position.set(this.pos.x, EYE + Math.sin(this.bob) * bobAmt, this.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    const m = store.settings.reducedMotion ? 0 : 1, w = this.sway * m, lat = Math.sin(this.bob) * 0.022 * w;
+    this.camera.position.set(this.pos.x + Math.cos(this.yaw) * lat, EYE + (Math.abs(Math.sin(this.bob)) - 0.6) * 0.036 * w + this.dip * m + Math.sin(this.breath * 1.4) * 0.004 * m, this.pos.z - Math.sin(this.yaw) * lat);
+    this.camera.rotation.set(this.pitch + this.dip * 0.25 * m, this.yaw, (this.roll + Math.sin(this.bob) * 0.0032 * w) * m);
   }
   resolve() {
     for (const c of this.colliders) {

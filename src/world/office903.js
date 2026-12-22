@@ -5,7 +5,7 @@ import { Kit, screenMesh } from './kit.js';
 import { makeFairyLights, makeDataStream, makeHoloPanel, makeSnow, makeBrandArcs } from './effects.js';
 import { store } from '../core/store.js';
 import { ScreenTexture, SCREENS } from './textures.js';
-import { makeDoor, makeDrawer, signMesh, giftMesh, makeElevator, logoPanel } from './props.js';
+import { starGeometry, makeDoor, makeDrawer, signMesh, giftMesh, makeElevator, logoPanel } from './props.js';
 
 export const H903 = 3.2;
 
@@ -117,8 +117,8 @@ export function buildOffice903(scene, materials, quality) {
   // tree lights (separate so they can light up in the L1 cinematic)
   const treeLights = makeFairyLights([Array.from({ length: 40 }, (_, i) => { const a = i * 0.55, y = 0.8 + i * 0.065, r = 1.2 * (1 - (y - 0.6) / 2.7); return new THREE.Vector3(-5 + Math.cos(a) * r, y, 3.5 + Math.sin(a) * r); })], 9);
   treeLights.mesh.visible = false; k.root.add(treeLights.mesh); fx.push(treeLights); A.treeLights = treeLights;
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), new THREE.MeshStandardMaterial({ color: '#ffd36b', emissive: '#ffb300', emissiveIntensity: 0.2 }));
-  star.position.set(-5, 3.15, 3.5); star.scale.y = 1.3; k.root.add(star); A.treeStar = star;
+  const star = new THREE.Mesh(starGeometry(0.2), new THREE.MeshStandardMaterial({ color: '#ffd36b', emissive: '#ffb300', emissiveIntensity: 0.2 }));
+  star.position.set(-5, 3.02, 3.5); k.root.add(star); A.treeStar = star;
   const treeLight = new THREE.PointLight('#ffc070', 0, 7, 2); treeLight.position.set(-5, 2, 3.5); k.root.add(treeLight); A.treeLight = treeLight;
 
   // ================= OPERATIONS ROOM
@@ -128,7 +128,7 @@ export function buildOffice903(scene, materials, quality) {
   const sticky = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.12), new THREE.MeshStandardMaterial({ color: '#ffe46b', emissive: '#3a3000' }));
   sticky.rotation.x = -Math.PI / 2; sticky.position.set(-11.55, 0.765, 8.45); k.root.add(sticky); A.altafDesk.mesh = sticky;
   A.altaf = { pos: new THREE.Vector3(-11.2, 0, 6.2), rot: -Math.PI / 2 - 0.4 };
-  screens.push(k.workstation(-15, 8.6, Math.PI, 'erp'));
+  screens.push(k.workstation(-15, 8.6, Math.PI, 'erp', { chair: false }));
   A.sohail = { pos: new THREE.Vector3(-15, 0, 7.95), rot: Math.PI, seated: true };
   A.ledger = { pos: new THREE.Vector3(-15.5, 1.0, 8.4) };
   screens.push(k.workstation(-19, 8.6, Math.PI, 'powerbi'));
@@ -172,7 +172,7 @@ export function buildOffice903(scene, materials, quality) {
 
   // L4 automation zone
   const L4 = [[-12, -5.4], [-15.5, -5.4], [-19, -5.4], [-22.5, -5.4]];
-  L4.forEach(([x, z], i) => screens.push(k.workstation(x, z, 0, ['code', 'erp', 'crm', 'crm'][i])));
+  L4.forEach(([x, z], i) => screens.push(k.workstation(x, z, 0, ['code', 'erp', 'crm', 'crm'][i], { chair: false })));
   A.tanver = { pos: new THREE.Vector3(-12, 0, -4.78), rot: 0, seated: true };
   A.supriya = { pos: new THREE.Vector3(-15.5, 0, -4.78), rot: 0, seated: true };
   A.muteeb = { pos: new THREE.Vector3(-20.6, 0, -3.8), rot: -Math.PI * 0.75 };
@@ -195,10 +195,10 @@ export function buildOffice903(scene, materials, quality) {
   fx.push(addStream(k, [[-8.2, 2.9, 9], [-8.2, 2.9, -11]], '#6bffb0', 0.35));
 
   // ================= FINANCE & HR
-  screens.push(k.workstation(11.5, 8.6, Math.PI, 'hr'));
+  screens.push(k.workstation(11.5, 8.6, Math.PI, 'hr', { chair: false }));
   A.shilpaHR = { pos: new THREE.Vector3(11.5, 0, 7.95), rot: Math.PI, seated: true };
   A.hrMatch = { pos: new THREE.Vector3(11.5, 1.0, 8.4) };
-  screens.push(k.workstation(15.5, 8.6, Math.PI, 'azure'));
+  screens.push(k.workstation(15.5, 8.6, Math.PI, 'azure', { chair: false }));
   A.swetha = { pos: new THREE.Vector3(15.5, 0, 7.95), rot: Math.PI, seated: true };
   screens.push(k.workstation(20.2, 3.5, -Math.PI / 2, 'azure'));
   A.network = { pos: new THREE.Vector3(20.5, 1.0, 3.5) };
@@ -218,7 +218,7 @@ export function buildOffice903(scene, materials, quality) {
   screens.push(k.workstation(11, -2.4, Math.PI, 'crm'));
   A.clay = { pos: new THREE.Vector3(12.5, 0, -3.4), rot: -Math.PI * 0.6 };
   A.clayLaptop = { pos: new THREE.Vector3(11, 1.0, -2.2) };
-  screens.push(k.workstation(15, -2.4, Math.PI, 'crm'));
+  screens.push(k.workstation(15, -2.4, Math.PI, 'crm', { chair: false }));
   A.fafroune = { pos: new THREE.Vector3(15, 0, -3.05), rot: Math.PI, seated: true };
   A.pipeline = { pos: new THREE.Vector3(14.5, 1.3, -11.2) };
   const pipe = screenMesh(3.6, 1.6, 'crm', true); pipe.position.set(14.5, 1.7, -11.88); k.root.add(pipe); A.pipelineScreen = pipe;

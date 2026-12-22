@@ -50,7 +50,8 @@ jobs:
           path: dist
 
   deploy-pages:
-    if: vars.DEPLOY_PAGES == 'true'
+    # only main is ever published; a manual run on another branch just builds and tests it
+    if: vars.DEPLOY_PAGES == 'true' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

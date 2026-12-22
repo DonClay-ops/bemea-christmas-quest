@@ -18,6 +18,15 @@ It is fully playable, with ten levels across two fictionalised offices, 26 inter
 - **Big-screen party leaderboard:** open the game with `?board` at the end of the address (for example `https://…/index.html?board`) on the TV at the Christmas party. It shows a podium and places 4–10, refreshes every 20 s, rotates through the four awards and makes new finishers glow.
 - **Fixes:** a white haze could stay over the screen after skipping the intro; colleagues no longer repeat a problem after it is solved, and everyone has a party line once the treasure is found; the main menu fits shorter laptop screens.
 
+## Characters, lighting and camera (v1.4)
+
+- **People** are built in code as one skinned mesh each (`src/world/figure.js`) and animated live rather than from recorded clips (`src/world/character.js`): breathing, blinking, eye movement, typing, turning to greet you, talking with gestures, waving, and a walk cycle with planted feet. A lighter mesh on the same skeleton is used at a distance.
+- **Workshop helpers**: elves Tinsel, Pepper and Nutmeg walk their rounds and wave. They are scenery, not colleagues, and have no part in the quest.
+- **Light** (`src/world/postfx.js`): shadows that follow the player, contact shading, reflections on the marble floors, anti-aliasing and a colour grade.
+- **Camera**: turns to whoever is speaking, narrows the lens and softens the background; footsteps, head movement and sprinting affect the view. Reduced motion in Settings switches these movements off.
+- **Graphics setting**: *Auto* starts on Medium and measures the frame rate. A fast PC moves up to High; a slower one first draws the 3D view at 80% then 67% resolution with all effects, and only then falls back to Low (no effects). Menus and text always stay sharp.
+- In the shaders use `textureLod`, not `texture2D`: the latter made Windows drivers evaluate every loop for every pixel and roughly doubled the frame time.
+
 ## Saving and continuing (v1.3)
 
 Players choose a display name and a **4-digit PIN** when they start. Progress saves automatically, so they can simply close the game and later choose **Continue Game**, enter their name and PIN, and carry on where they stopped (the clock carries on too).
@@ -123,7 +132,9 @@ src/
   world/kit.js             PBR materials, static-geometry batching, AABB colliders, prefabs
   world/textures.js        procedural canvas textures + live screen designs
   world/effects.js         sky, skyline, snow, holograms, data streams, fairy lights, NOVA, keys, particles
-  world/character.js       stylised animated employee rig (idle/talk/wave/celebrate, head tracking)
+  world/figure.js          builds each person as one skinned mesh; two-bone IK for arms and legs
+  world/character.js       live animation: idle/typing/talk/wave/celebrate, gaze, walking helpers
+  world/postfx.js          scene pass: contact shading, floor reflections, depth of field, colour grade
   world/props.js           doors, drawers, signs, gifts, lift
   world/office903.js       Office 903 + anchors used by the level logic
   world/office207.js       Office 207 + secret treasure chamber
